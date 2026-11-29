@@ -1,0 +1,28 @@
+[gd_scene format=3 uid="uid://b3b70jygclukh"]
+
+[ext_resource type="Script" path="res://scenes/player.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/runner_art.gd" id="2"]
+
+[sub_resource type="CircleShape2D" id="PlayerShape"]
+radius = 12.0
+
+[node name="Player" type="CharacterBody2D" unique_id=1872305574]
+motion_mode = 1
+z_index = 2
+script = ExtResource("1")
+
+[node name="Sprite2D" type="Node2D" parent="." unique_id=219417079]
+script = ExtResource("2")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=610117064]
+shape = SubResource("PlayerShape")
+
+[node name="Camera2D" type="Camera2D" parent="."]
+process_callback = 0
+position_smoothing_enabled = true
+position_smoothing_speed = 9.0
+limit_left = -1020
+limit_top = -720
+limit_right = 1020
+limit_bottom = 720
+zoom = Vector2(1.06, 1.06)
