@@ -1,0 +1,53 @@
+extends Node2D
+
+enum Kind { UNARMED, KNIFE, PISTOL, AMMO }
+
+const Art = preload("res://scripts/weapon_art.gd")
+const Sprites = preload("res://scripts/runner_sprites.gd")
+
+const PAPER := Color("#f8dfad")
+const INK := Color("#34263d")
+
+var kind := Kind.PISTOL
+var rounds := 0
+var reserve := 0
+var toss_time := 0.0
+
+func _process(delta: float) -> void:
+	if toss_time > 0.0:
+		toss_time = maxf(0.0, toss_time - delta)
+		queue_redraw()
+
+static func label_for(item: Kind) -> String:
+	match item:
+		Kind.KNIFE: return "Нож"
+		Kind.PISTOL: return "Пистолет"
+		Kind.AMMO: return "Патроны"
+	return "Пустые руки"
+
+func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+func _draw() -> void:
+	if kind == Kind.AMMO:
+		_draw_ammo()
+		return
+
+	var sprite := Art.pistol() if kind == Kind.PISTOL else Art.knife()
+	var same_scale := float(Art.held_pistol().get_width()) / sprite.get_width() if kind == Kind.PISTOL else Art.HELD_KNIFE_SCALE
+	var span := Vector2(sprite.get_size()) * same_scale * Sprites.DISPLAY_SCALE
+	var at := -span / 2.0
+	var lift := -roundf(sin((toss_time / 0.21) * PI) * 12.0)
+	var facing := -0.28 + toss_time * 1.8
+	draw_set_transform(Vector2(2, 3), facing)
+	draw_texture_rect(sprite, Rect2(at, span), false, Color(0.13, 0.08, 0.20, 0.51))
+	draw_set_transform(Vector2(0, lift), facing)
+	draw_texture_rect(sprite, Rect2(at, span), false)
+	draw_set_transform(Vector2.ZERO)
+
+func _draw_ammo() -> void:
+	draw_rect(Rect2(-13, -6, 29, 15), INK)
+	draw_rect(Rect2(-12, -5, 24, 12), Color("#685253"))
+	draw_rect(Rect2(-12, -5, 24, 3), Color("#c59a69"))
+	for x in [-8, -2, 4]:
+		draw_rect(Rect2(x, -1, 4, 6), PAPER)

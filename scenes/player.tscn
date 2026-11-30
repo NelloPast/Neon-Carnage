@@ -3,8 +3,10 @@
 [ext_resource type="Script" path="res://scenes/player.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/runner_art.gd" id="2"]
 
+[ext_resource type="Script" path="res://scripts/player_blaster.gd" id="3"]
+
 [sub_resource type="CircleShape2D" id="PlayerShape"]
-radius = 12.0
+radius = 13.5
 
 [node name="Player" type="CharacterBody2D" unique_id=1872305574]
 motion_mode = 1
@@ -17,6 +19,10 @@ script = ExtResource("2")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=610117064]
 shape = SubResource("PlayerShape")
 
+[node name="Blaster" type="Node2D" parent="."]
+z_index = 1
+script = ExtResource("3")
+
 [node name="Camera2D" type="Camera2D" parent="."]
 process_callback = 0
 position_smoothing_enabled = true
@@ -25,4 +31,4 @@ limit_left = -1020
 limit_top = -720
 limit_right = 1020
 limit_bottom = 720
-zoom = Vector2(1.06, 1.06)
+zoom = Vector2(1.18, 1.18)

@@ -1,45 +1,39 @@
 extends Control
 
-const MINT := Color("#91f7df")
-const PINK := Color("#ff8bb1")
-const ROOM_COLOR := Color("#222f43")
+const MINT := Color("#c4e7ad")
+const ROOM_COLOR := Color("#43344a")
+const ACTIVE_COLOR := Color("#6c666a")
 
 var bounds := Rect2()
 var walls: Array[Rect2] = []
-var targets: Array[Vector2] = []
+var rooms: Array[Rect2] = []
 var player_position := Vector2.ZERO
-var checkpoint := 0
-var show_player := true
+var active_room := 0
 
 func _draw() -> void:
 	if bounds.size == Vector2.ZERO:
 		return
-	var scale_to_fit := minf((size.x - 2.0) / bounds.size.x, (size.y - 2.0) / bounds.size.y)
-	var map_size := bounds.size * scale_to_fit
+	var ratio := minf((size.x - 2.0) / bounds.size.x, (size.y - 2.0) / bounds.size.y)
+	var map_size := bounds.size * ratio
 	var origin := (size - map_size) * 0.5
-	draw_rect(Rect2(origin, map_size), Color("#121a29"))
-	for center in [Vector2(-530, -505), Vector2(530, -505), Vector2(-555, 475), Vector2(555, 475)]:
-		var room_size := Vector2(395, 310) * scale_to_fit
-		draw_rect(Rect2(_plot(center, origin, scale_to_fit) - room_size / 2, room_size), ROOM_COLOR)
-	for x in range(-800, 801, 200):
-		draw_line(_plot(Vector2(x, -700), origin, scale_to_fit), _plot(Vector2(x, 700), origin, scale_to_fit), Color("#253047"))
-	for y in range(-600, 601, 200):
-		draw_line(_plot(Vector2(-1000, y), origin, scale_to_fit), _plot(Vector2(1000, y), origin, scale_to_fit), Color("#253047"))
-	for wall in walls:
-		var pos := _plot(wall.get_center(), origin, scale_to_fit)
-		var thickness := Vector2(maxf(1.0, wall.size.x * scale_to_fit), maxf(1.0, wall.size.y * scale_to_fit))
-		draw_rect(Rect2(pos - thickness / 2, thickness), Color("#7592a0"))
-	for i in targets.size():
-		var point := _plot(targets[i], origin, scale_to_fit)
-		var color := Color("#789f9f") if i < checkpoint else Color("#46536d")
-		if i == checkpoint:
-			color = PINK
-			draw_arc(point, 7, 0.0, TAU, 20, Color(PINK, 0.52), 1.0, true)
-		draw_circle(point, 2.8 if i == checkpoint else 2.0, color, true, -1.0, true)
-	if show_player:
-		var point := _plot(player_position, origin, scale_to_fit)
-		draw_circle(point, 5.0, Color("#101322"), true, -1.0, true)
-		draw_circle(point, 3.0, MINT, true, -1.0, true)
+	draw_rect(Rect2(origin, map_size), Color("#33283e"))
+	for i in rooms.size():
+		var room := rooms[i]
+		var area := Rect2(_plot(room.position, origin, ratio), room.size * ratio)
+		draw_rect(area, ACTIVE_COLOR if i == active_room else ROOM_COLOR)
+		if i == active_room:
+			draw_rect(area.grow(-1.0), Color(MINT, 0.58), false, 1.0)
+	for obstacle in walls:
+		var pos := _plot(obstacle.get_center(), origin, ratio)
+		var thickness := Vector2(maxf(1.0, obstacle.size.x * ratio), maxf(1.0, obstacle.size.y * ratio))
+		draw_rect(Rect2(pos - thickness / 2, thickness), Color("#b89186"))
+	if size.x >= 300.0:
+		for i in rooms.size():
+			var label := _plot(rooms[i].position, origin, ratio) + Vector2(9, 21)
+			draw_string(ThemeDB.fallback_font, label, "%02d" % (i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, MINT)
+	var point := _plot(player_position, origin, ratio)
+	draw_circle(point, 5.0, Color("#101322"), true, -1.0, true)
+	draw_circle(point, 3.0, MINT, true, -1.0, true)
 
-func _plot(position_on_map: Vector2, origin: Vector2, scale_to_fit: float) -> Vector2:
-	return origin + (position_on_map - bounds.position) * scale_to_fit
+func _plot(position_on_map: Vector2, origin: Vector2, ratio: float) -> Vector2:
+	return origin + (position_on_map - bounds.position) * ratio
