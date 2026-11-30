@@ -1,17 +1,20 @@
 extends Control
 
-const SKY_TOP := Color("#100825")
-const SKY_BOTTOM := Color("#66346e")
-const SUN_TOP := Color("#fff0a2")
-const SUN_BOTTOM := Color("#ff427d")
-const HORIZON := 444.0
-const VANISHING_POINT := Vector2(925, HORIZON)
-const SKYLINE: Array[Vector4i] = [
-	Vector4i(532, 347, 50, 5), Vector4i(590, 363, 45, 8), Vector4i(644, 301, 56, 12),
-	Vector4i(707, 351, 51, 6), Vector4i(767, 332, 82, 16), Vector4i(867, 383, 44, 10),
-	Vector4i(918, 349, 56, 19), Vector4i(982, 309, 57, 25), Vector4i(1048, 362, 65, 12),
-	Vector4i(1124, 330, 51, 16), Vector4i(1184, 278, 49, 21), Vector4i(1243, 341, 37, 10),
-]
+const BLACK := Color("#241a31")
+const PLUM := Color("#453044")
+const ROSE := Color("#f496a0")
+const SALMON := Color("#f8b090")
+const TEAL := Color("#94e0ca")
+const CHALK := Color("#f7dfad")
+const GLYPHS := {
+	"N": ["10001", "11001", "11001", "10101", "10011", "10011", "10001"],
+	"E": ["11111", "10000", "10000", "11110", "10000", "10000", "11111"],
+	"O": ["01110", "11011", "10001", "10001", "10001", "11011", "01110"],
+	"C": ["01111", "11000", "10000", "10000", "10000", "11000", "01111"],
+	"A": ["01110", "11011", "10001", "11111", "10001", "10001", "10001"],
+	"R": ["11110", "11011", "10001", "11110", "10100", "10010", "10011"],
+	"G": ["01111", "11000", "10000", "10111", "10001", "11001", "01111"],
+}
 
 var elapsed := 0.0
 
@@ -27,98 +30,127 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	_draw_sky()
-	_draw_sun()
-	_draw_city()
-	_draw_grid()
-	_draw_palms()
-	_draw_shade()
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(4, 4))
+	_skyline()
+	_street()
+	_building()
+	_car()
+	_title()
+	draw_set_transform(Vector2.ZERO)
 
-func _draw_sky() -> void:
-	for y in range(0, 448, 4):
-		var height_ratio := float(y) / 448.0
-		draw_rect(Rect2(0, y, 1280, 4), SKY_TOP.lerp(SKY_BOTTOM, pow(height_ratio, 1.5)))
-	for i in range(70):
-		var x := 15 + posmod(i * 6397, 1241)
-		var y := 13 + posmod(i * 1999, 382)
-		var intensity := 0.16 + 0.25 * (sin(elapsed * 1.1 + i) + 1.0)
-		var width := 2.0 if i % 7 == 0 else 1.0
-		draw_rect(Rect2(x, y, width, 1), Color(0.93, 0.76, 1.0, intensity))
-
-func _draw_sun() -> void:
-	var center := Vector2(939, 272)
-	var glow := 0.009 + sin(elapsed * 1.4) * 0.002
-	for radius in range(275, 172, -5):
-		draw_circle(center, radius, Color(1.0, 0.23, 0.53, glow))
-	for y in range(-166, 166, 2):
-		if y > 14 and posmod(y - 14, 17) < 2 + int(y * 0.044):
-			continue
-		var half_width := sqrt(166.0 * 166.0 - float(y * y))
-		var color := SUN_TOP.lerp(SUN_BOTTOM, (y + 166.0) / 332.0)
-		draw_rect(Rect2(center.x - half_width, center.y + y, half_width * 2.0, 2), color)
-
-func _draw_city() -> void:
-	for i in 20:
-		var x := i * 64
-		var height := 18 + posmod(i * 31, 68)
-		draw_rect(Rect2(x, HORIZON - height, 60, height), Color("#38254e"))
-	for building in SKYLINE:
-		var base := Rect2(building.x, building.y, building.z, HORIZON - building.y)
-		draw_rect(base, Color("#171530"))
-		draw_rect(Rect2(base.position, Vector2(base.size.x, 2)), Color("#b271a2"))
-		draw_rect(Rect2(base.position + Vector2(base.size.x - 7, 4), Vector2(7, base.size.y - 4)), Color("#242047"))
-		draw_rect(Rect2(base.position + Vector2(12, -building.w), Vector2(3, building.w)), Color("#211a37"))
-		for wy in range(building.y + 12, int(HORIZON) - 7, 12):
-			for wx in range(building.x + 7, building.x + building.z - 9, 10):
-				if posmod(wy * 7 + wx * 11, 19) < 10:
-					var light := Color("#fd9d9a") if posmod(wx + wy, 5) == 0 else Color("#835286")
-					draw_rect(Rect2(wx, wy, 4, 3), light)
-
-func _draw_grid() -> void:
-	draw_rect(Rect2(0, HORIZON, 1280, 276), Color("#15102d"))
-	for y in range(int(HORIZON), 720, 6):
-		var depth := (y - HORIZON) / 276.0
-		draw_rect(Rect2(0, y, 1280, 6), Color("#20143c").lerp(Color("#100c22"), depth))
-	var horizon_pulse := 0.5 + 0.12 * sin(elapsed * 1.7)
-	draw_line(Vector2(0, HORIZON), Vector2(1280, HORIZON), Color(1.0, 0.38, 0.75, horizon_pulse), 2.0)
-	for x in range(-1210, 3090, 154):
-		draw_line(VANISHING_POINT, Vector2(x, 720), Color(0.40, 0.95, 1.0, 0.24), 1.1, true)
+func _skyline() -> void:
+	draw_rect(Rect2(0, 0, 320, 180), Color("#4f334c"))
 	for i in 16:
-		var phase := fposmod(float(i) / 16.0 + elapsed * 0.15, 1.0)
-		var y := HORIZON + phase * phase * (720.0 - HORIZON)
-		draw_line(Vector2(0, y), Vector2(1280, y), Color(0.94, 0.29, 0.73, phase * 0.50), 1.0, true)
+		draw_rect(Rect2(0, i * 6, 320, 6), Color("#352542").lerp(Color("#9c5568"), float(i) / 16.0))
+	for i in range(47):
+		var x := posmod(i * 137, 320)
+		var y := 5 + posmod(i * 59, 64)
+		draw_rect(Rect2(x, y, 1, 1), Color(1, 0.72, 0.65, 0.15 if i % 2 == 0 else 0.29))
+	for i in range(18):
+		var x := i * 20
+		var height := 8 + posmod(i * 19, 37)
+		draw_rect(Rect2(x, 103 - height, 17, height), Color("#553348"))
+		draw_rect(Rect2(x + 2, 102 - height, 13, 1), Color("#794c5a"))
+		for y in range(108 - height, 99, 5):
+			if posmod(y + i, 3) == 0:
+				draw_rect(Rect2(x + 3, y, 2, 1), Color("#b86e75"))
+				draw_rect(Rect2(x + 8, y + 1, 2, 1), Color("#9a6478"))
+	_pole(Vector2(150, 112), 65)
+	_pole(Vector2(300, 112), 75)
+	draw_line(Vector2(151, 50), Vector2(213, 57), PLUM, 1.0)
+	draw_line(Vector2(213, 57), Vector2(300, 42), PLUM, 1.0)
 
-func _draw_palms() -> void:
-	_draw_palm(Vector2(1209, 599), Vector2(1131, 221), 1.0, Color("#130e29"))
-	_draw_palm(Vector2(660, 481), Vector2(713, 293), 0.60, Color("#271739"))
+func _pole(base: Vector2, height: float) -> void:
+	draw_rect(Rect2(base - Vector2(1, height), Vector2(2, height)), BLACK)
+	draw_rect(Rect2(base - Vector2(8, height - 4), Vector2(16, 2)), BLACK)
 
-func _draw_palm(base: Vector2, top: Vector2, scale_factor: float, color: Color) -> void:
-	var bend := base.lerp(top, 0.48) + Vector2(-15, 6) * scale_factor
-	draw_colored_polygon(PackedVector2Array([
-		base + Vector2(-10, 0) * scale_factor, bend + Vector2(-7, 0) * scale_factor,
-		top + Vector2(-3, 0) * scale_factor, top + Vector2(6, 0) * scale_factor,
-		bend + Vector2(6, 0) * scale_factor, base + Vector2(15, 0) * scale_factor,
-	]), color)
-	for offset in [Vector2(-118, 43), Vector2(-103, -37), Vector2(-42, -65), Vector2(48, -60), Vector2(109, -30), Vector2(115, 33), Vector2(73, 70)]:
-		var tip: Vector2 = top + offset * scale_factor
-		var normal := (tip - top).normalized().orthogonal()
-		if normal.y > 0.0:
-			normal = -normal
-		draw_colored_polygon(PackedVector2Array([
-			top,
-			top.lerp(tip, 0.28) + normal * 25.0 * scale_factor,
-			top.lerp(tip, 0.61) + normal * 21.0 * scale_factor,
-			tip,
-			top.lerp(tip, 0.61) + normal * 9.0 * scale_factor,
-			top.lerp(tip, 0.28) + normal * 8.0 * scale_factor,
-		]), color)
+func _street() -> void:
+	draw_rect(Rect2(0, 103, 320, 77), Color("#624359"))
+	draw_rect(Rect2(0, 121, 320, 59), Color("#47364f"))
+	draw_rect(Rect2(0, 121, 320, 2), Color("#815364"))
+	draw_rect(Rect2(0, 123, 320, 2), Color("#33283f"))
+	for i in range(120):
+		var x := posmod(i * 157, 320)
+		var y := 125 + posmod(i * 87, 52)
+		draw_rect(Rect2(x, y, 2 + posmod(i, 5), 1), Color(0.68, 0.42, 0.52, 0.22))
+	for x in range(-16, 320, 55):
+		draw_rect(Rect2(x, 167, 24, 2), Color("#9a776f"))
+		draw_rect(Rect2(x + 7, 169, 19, 1), Color("#806271"))
+	for i in range(10):
+		var y := 128 + i * 3
+		var width := 68 - i * 4
+		draw_rect(Rect2(220 - width / 2, y, width, 1), Color(TEAL, 0.25 - i * 0.018))
+		draw_rect(Rect2(284 - width / 2, y + 7, width, 1), Color(ROSE, 0.24 - i * 0.018))
 
-func _draw_shade() -> void:
-	for x in range(0, 752, 8):
-		var darkness := 0.84 * pow(1.0 - float(x) / 752.0, 0.85)
-		draw_rect(Rect2(x, 0, 8, 720), Color(0.039, 0.023, 0.086, darkness))
-	for y in range(0, 720, 4):
-		draw_rect(Rect2(0, y, 1280, 1), Color(0.05, 0.02, 0.13, 0.18))
-	draw_rect(Rect2(24, 23, 1232, 674), Color(0.98, 0.55, 0.84, 0.35), false, 1.0)
-	draw_line(Vector2(24, 23), Vector2(212, 23), Color("#f58bcd"), 2.0)
-	draw_line(Vector2(1099, 697), Vector2(1256, 697), Color("#75e9ec"), 2.0)
+func _building() -> void:
+	draw_rect(Rect2(171, 64, 151, 59), BLACK)
+	draw_rect(Rect2(176, 66, 144, 52), Color("#775762"))
+	draw_rect(Rect2(171, 61, 149, 7), PLUM)
+	draw_rect(Rect2(173, 61, 147, 2), Color("#e1958b"))
+	draw_rect(Rect2(172, 68, 148, 3), Color("#ab737b"))
+	draw_rect(Rect2(180, 77, 65, 41), BLACK)
+	draw_rect(Rect2(183, 80, 59, 36), Color("#657b83"))
+	for y in range(81, 114, 4):
+		draw_rect(Rect2(184, y, 57, 1), Color("#405668"))
+		draw_rect(Rect2(184, y + 1, 57, 1), Color("#8d9d9c"))
+	draw_rect(Rect2(252, 75, 61, 43), Color("#342839"))
+	for x in [255, 274, 293]:
+		draw_rect(Rect2(x, 79, 16, 19), Color("#a36b7c"))
+		draw_rect(Rect2(x + 2, 81, 12, 13), Color("#dba28b"))
+		draw_rect(Rect2(x + 7, 82, 2, 12), Color("#876279"))
+		draw_rect(Rect2(x + 1, 95, 14, 2), Color("#efad98"))
+	draw_rect(Rect2(252, 101, 61, 3), Color("#b7867d"))
+	draw_rect(Rect2(274, 104, 16, 14), Color("#685364"))
+	draw_rect(Rect2(281, 106, 2, 11), Color("#9f7782"))
+	for i in range(12):
+		var x := 174 + i * 13
+		draw_rect(Rect2(x, 119, 8, 2), Color("#b49589"))
+	draw_rect(Rect2(199, 45, 63, 17), BLACK)
+	draw_rect(Rect2(202, 47, 56, 12), Color("#4b4356"))
+	var sign_on := fposmod(elapsed, 4.7) < 4.53
+	draw_rect(Rect2(201, 46, 58, 1), TEAL if sign_on else Color("#60958b"))
+	_word("RANGE", Vector2(208, 49), 1, TEAL if sign_on else Color("#7fa39b"), false)
+	draw_rect(Rect2(202, 59, 56, 1), Color("#6e9a94"))
+	draw_rect(Rect2(200, 62, 4, 10), Color("#544151"))
+	draw_rect(Rect2(255, 62, 4, 10), Color("#544151"))
+
+func _car() -> void:
+	var p := Vector2(205, 135)
+	draw_rect(Rect2(p + Vector2(1, 17), Vector2(86, 7)), Color(0.15, 0.08, 0.18, 0.62))
+	draw_rect(Rect2(p + Vector2(9, 14), Vector2(13, 9)), BLACK)
+	draw_rect(Rect2(p + Vector2(62, 15), Vector2(14, 9)), BLACK)
+	draw_rect(Rect2(p + Vector2(3, 8), Vector2(82, 11)), BLACK)
+	draw_rect(Rect2(p + Vector2(5, 8), Vector2(78, 8)), Color("#ad6779"))
+	draw_rect(Rect2(p + Vector2(21, 1), Vector2(42, 9)), BLACK)
+	draw_rect(Rect2(p + Vector2(26, 2), Vector2(33, 7)), Color("#8a9aab"))
+	draw_rect(Rect2(p + Vector2(39, 3), Vector2(16, 5)), Color("#526882"))
+	draw_rect(Rect2(p + Vector2(5, 9), Vector2(78, 2)), Color("#eca095"))
+	draw_rect(Rect2(p + Vector2(25, 12), Vector2(32, 4)), Color("#cb7d89"))
+	draw_rect(Rect2(p + Vector2(77, 11), Vector2(6, 2)), CHALK)
+	draw_rect(Rect2(p + Vector2(7, 11), Vector2(4, 2)), Color("#fd747e"))
+	draw_rect(Rect2(p + Vector2(5, 16), Vector2(74, 2)), Color("#74717d"))
+
+func _title() -> void:
+	for x in range(0, 172, 4):
+		var opacity := 0.72 * (1.0 - float(x) / 172.0)
+		draw_rect(Rect2(x, 0, 4, 180), Color(0.10, 0.067, 0.14, opacity))
+	draw_rect(Rect2(17, 22, 2, 58), Color("#ce7d85"))
+	draw_rect(Rect2(20, 21, 106, 1), Color("#ce7d85"))
+	_word("NEON", Vector2(26, 30), 4, CHALK, true)
+	_word("CARNAGE", Vector2(24, 63), 3, ROSE, true)
+	draw_rect(Rect2(22, 86, 120, 2), Color("#a55c73"))
+	for x in range(24, 142, 13):
+		draw_rect(Rect2(x, 86, 6, 1), Color("#f5a293"))
+
+func _word(text: String, at: Vector2, pixel: int, color: Color, shadow: bool) -> void:
+	for letter_index in text.length():
+		var rows: Array = GLYPHS[text[letter_index]]
+		for y in rows.size():
+			var row: String = rows[y]
+			for x in row.length():
+				if row[x] == "1":
+					var pos := at + Vector2((letter_index * 6 + x) * pixel, y * pixel)
+					if shadow:
+						pos.x += floorf(float(6 - y) * pixel / 4.0)
+						draw_rect(Rect2(pos + Vector2(2, 3), Vector2(pixel, pixel)), Color("#793e63"))
+					draw_rect(Rect2(pos, Vector2(pixel, pixel)), color)

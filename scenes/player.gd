@@ -1,21 +1,23 @@
 extends CharacterBody2D
 
+const RunnerArt = preload("res://scripts/runner_art.gd")
+const Blaster = preload("res://scripts/player_blaster.gd")
+
 @export var speed: float = 230.0
 @export var acceleration: float = 2600.0
-@onready var sprite: Node2D = $Sprite2D
+@onready var sprite := $Sprite2D as RunnerArt
+@onready var blaster := $Blaster as Blaster
 
 var stride := 0.0
+var gait := 0.0
 
 func _physics_process(delta: float) -> void:
 	var direction := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	velocity = velocity.move_toward(direction * speed, acceleration * delta)
 	move_and_slide()
-	var pace := get_real_velocity().length() / speed
-	if direction != Vector2.ZERO:
-		sprite.rotation = lerp_angle(sprite.rotation, direction.angle(), minf(delta * 18.0, 1.0))
-	stride += pace * delta * 17.0
-	sprite.position.y = sin(stride) * 0.9 * pace
-
-func _draw() -> void:
-	draw_circle(Vector2(3, 6), 18, Color(0.02, 0.03, 0.08, 0.48))
-	draw_arc(Vector2.ZERO, 20, 0, TAU, 32, Color(0.48, 0.95, 0.86, 0.32), 1.5, true)
+	var actual_velocity := get_real_velocity()
+	var pace := clampf(actual_velocity.length() / maxf(speed, 1.0), 0.0, 1.0)
+	gait = move_toward(gait, pace, delta * 9.0)
+	stride = fposmod(stride + pace * delta * 17.0, TAU)
+	var aim := global_position.direction_to(get_global_mouse_position())
+	sprite.set_pose(aim, actual_velocity, gait, stride, blaster.visual_stance())
