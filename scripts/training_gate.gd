@@ -1,6 +1,11 @@
 @tool
 extends StaticBody2D
 
+const INK := Color("#251d33")
+const STEEL := Color("#675b76")
+const AMBER := Color("#efb46c")
+const GREEN := Color("#99dec1")
+
 var is_open := false
 
 func set_open(value: bool) -> void:
@@ -9,16 +14,24 @@ func set_open(value: bool) -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	var mint := Color("#addbbb")
-	var amber := Color("#e5ad79")
-	var tint := mint if is_open else amber
 	if not is_open:
-		draw_rect(Rect2(-11, -60, 22, 120), Color("#593c50"))
-		for y in range(-54, 55, 12):
-			draw_line(Vector2(-8, y + 4), Vector2(8, y - 4), tint, 2.0, true)
-		draw_rect(Rect2(-11, -60, 22, 120), tint, false, 2.0)
-	for end_y in [-59, 49]:
-		draw_rect(Rect2(-15, end_y, 30, 9), tint)
+		draw_rect(Rect2(-9, -54, 24, 115), Color("#281f32", 0.42))
+		draw_rect(Rect2(-11, -58, 22, 116), INK)
+		draw_rect(Rect2(-8, -55, 16, 110), STEEL)
+		for y in range(-51, 51, 9):
+			draw_rect(Rect2(-7, y, 14, 2), Color("#43384c"))
+			draw_rect(Rect2(-7, y + 2, 13, 1), Color("#8e7c91"))
+		draw_rect(Rect2(-8, -4, 16, 10), Color("#524259"))
+		draw_rect(Rect2(-5, -2, 10, 2), AMBER)
+	for end_y in [-61, 48]:
+		var at := Vector2(-16, end_y)
+		draw_rect(Rect2(at, Vector2(32, 13)), INK)
+		draw_rect(Rect2(at + Vector2(2, 2), Vector2(28, 8)), STEEL)
+		draw_rect(Rect2(at + Vector2(4, 3), Vector2(24, 2)), AMBER)
+		for x in [-10, 8]:
+			draw_rect(Rect2(x, end_y + 7, 2, 2), INK)
+		draw_rect(Rect2(-4, end_y + 6, 8, 4), GREEN if is_open else Color("#f18299"))
 	if is_open:
-		draw_polyline(PackedVector2Array([Vector2(-8, -8), Vector2(1, 0), Vector2(-8, 8)]), mint, 3.0, true)
-		draw_polyline(PackedVector2Array([Vector2(3, -8), Vector2(12, 0), Vector2(3, 8)]), mint, 3.0, true)
+		for x in [-10, 2]:
+			for y in range(-6, 7, 2):
+				draw_rect(Rect2(x + 6 - absi(y), y, 4, 2), GREEN)

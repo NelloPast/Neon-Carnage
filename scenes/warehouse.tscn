@@ -147,6 +147,7 @@ shape = SubResource("Box24x750")
 [node name="East" type="StaticBody2D" parent="Walls"]
 position = Vector2(1200, 0)
 script = ExtResource("Prop")
+finish = 3
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/East"]
 shape = SubResource("Box24x750")
@@ -154,6 +155,7 @@ shape = SubResource("Box24x750")
 [node name="LaneSplitNorth" type="StaticBody2D" parent="Walls"]
 position = Vector2(-690, -127)
 script = ExtResource("Prop")
+finish = 1
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/LaneSplitNorth"]
 shape = SubResource("Box24x496")
@@ -161,6 +163,7 @@ shape = SubResource("Box24x496")
 [node name="LaneSplitSouth" type="StaticBody2D" parent="Walls"]
 position = Vector2(-690, 289)
 script = ExtResource("Prop")
+finish = 1
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/LaneSplitSouth"]
 shape = SubResource("Box24x172")
@@ -168,6 +171,7 @@ shape = SubResource("Box24x172")
 [node name="DrillSplitNorth" type="StaticBody2D" parent="Walls"]
 position = Vector2(-105, -289)
 script = ExtResource("Prop")
+finish = 1
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/DrillSplitNorth"]
 shape = SubResource("Box24x172")
@@ -175,6 +179,7 @@ shape = SubResource("Box24x172")
 [node name="DrillSplitSouth" type="StaticBody2D" parent="Walls"]
 position = Vector2(-105, 121)
 script = ExtResource("Prop")
+finish = 1
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/DrillSplitSouth"]
 shape = SubResource("Box24x508")
@@ -182,6 +187,7 @@ shape = SubResource("Box24x508")
 [node name="ArenaSplitNorth" type="StaticBody2D" parent="Walls"]
 position = Vector2(495, -145)
 script = ExtResource("Prop")
+finish = 3
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/ArenaSplitNorth"]
 shape = SubResource("Box24x460")
@@ -189,6 +195,7 @@ shape = SubResource("Box24x460")
 [node name="ArenaSplitSouth" type="StaticBody2D" parent="Walls"]
 position = Vector2(495, 271)
 script = ExtResource("Prop")
+finish = 3
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/ArenaSplitSouth"]
 shape = SubResource("Box24x208")
@@ -196,6 +203,7 @@ shape = SubResource("Box24x208")
 [node name="OffsetScreen" type="StaticBody2D" parent="Walls"]
 position = Vector2(-399, 0)
 script = ExtResource("Prop")
+finish = 1
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/OffsetScreen"]
 shape = SubResource("Box36x330")
@@ -203,6 +211,7 @@ shape = SubResource("Box36x330")
 [node name="CounterAngle" type="StaticBody2D" parent="Walls"]
 position = Vector2(-309, -251)
 script = ExtResource("Prop")
+finish = 1
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/CounterAngle"]
 shape = SubResource("Box158x24")
@@ -210,6 +219,7 @@ shape = SubResource("Box158x24")
 [node name="DiagonalShield" type="StaticBody2D" parent="Walls"]
 position = Vector2(-245, 214)
 script = ExtResource("Prop")
+finish = 1
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/DiagonalShield"]
 shape = SubResource("Box124x28")
@@ -217,6 +227,7 @@ shape = SubResource("Box124x28")
 [node name="UWallTop" type="StaticBody2D" parent="Walls"]
 position = Vector2(117, -179)
 script = ExtResource("Prop")
+finish = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/UWallTop"]
 shape = SubResource("Box196x24")
@@ -224,6 +235,7 @@ shape = SubResource("Box196x24")
 [node name="UWallLeft" type="StaticBody2D" parent="Walls"]
 position = Vector2(31, -116)
 script = ExtResource("Prop")
+finish = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/UWallLeft"]
 shape = SubResource("Box24x127")
@@ -231,6 +243,7 @@ shape = SubResource("Box24x127")
 [node name="UWallLower" type="StaticBody2D" parent="Walls"]
 position = Vector2(200, 77)
 script = ExtResource("Prop")
+finish = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/UWallLower"]
 shape = SubResource("Box24x146")
@@ -238,6 +251,7 @@ shape = SubResource("Box24x146")
 [node name="CenterSpine" type="StaticBody2D" parent="Walls"]
 position = Vector2(816, -18)
 script = ExtResource("Prop")
+finish = 3
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/CenterSpine"]
 shape = SubResource("Box38x296")
@@ -245,6 +259,7 @@ shape = SubResource("Box38x296")
 [node name="NorthWing" type="StaticBody2D" parent="Walls"]
 position = Vector2(980, -179)
 script = ExtResource("Prop")
+finish = 3
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/NorthWing"]
 shape = SubResource("Box180x28")
@@ -252,6 +267,7 @@ shape = SubResource("Box180x28")
 [node name="EastWing" type="StaticBody2D" parent="Walls"]
 position = Vector2(1035, 94)
 script = ExtResource("Prop")
+finish = 3
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/EastWing"]
 shape = SubResource("Box180x28")
@@ -259,6 +275,7 @@ shape = SubResource("Box180x28")
 [node name="WestWing" type="StaticBody2D" parent="Walls"]
 position = Vector2(665, 9)
 script = ExtResource("Prop")
+finish = 3
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/WestWing"]
 shape = SubResource("Box144x26")
@@ -266,6 +283,7 @@ shape = SubResource("Box144x26")
 [node name="SouthWing" type="StaticBody2D" parent="Walls"]
 position = Vector2(863, 233)
 script = ExtResource("Prop")
+finish = 3
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/SouthWing"]
 shape = SubResource("Box154x24")
@@ -299,6 +317,7 @@ shape = SubResource("Box107x43")
 [node name="DrillCrate" type="StaticBody2D" parent="Cover"]
 position = Vector2(-597, -289)
 script = ExtResource("Prop")
+finish = 1
 kind = 1
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/DrillCrate"]
@@ -307,6 +326,7 @@ shape = SubResource("Box93x54")
 [node name="DrillRack" type="StaticBody2D" parent="Cover"]
 position = Vector2(-550, 207)
 script = ExtResource("Prop")
+finish = 1
 kind = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/DrillRack"]
@@ -315,6 +335,7 @@ shape = SubResource("Box121x34")
 [node name="DrillBench" type="StaticBody2D" parent="Cover"]
 position = Vector2(-198, 307)
 script = ExtResource("Prop")
+finish = 1
 kind = 4
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/DrillBench"]
@@ -323,6 +344,7 @@ shape = SubResource("Box119x55")
 [node name="ArenaCrateWhite" type="StaticBody2D" parent="Cover"]
 position = Vector2(379, -221)
 script = ExtResource("Prop")
+finish = 2
 kind = 1
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/ArenaCrateWhite"]
@@ -331,6 +353,7 @@ shape = SubResource("Box92x66")
 [node name="ArenaCratePink" type="StaticBody2D" parent="Cover"]
 position = Vector2(369, 235)
 script = ExtResource("Prop")
+finish = 3
 kind = 1
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/ArenaCratePink"]
@@ -339,6 +362,7 @@ shape = SubResource("Box104x72")
 [node name="ArenaRack" type="StaticBody2D" parent="Cover"]
 position = Vector2(24, 267)
 script = ExtResource("Prop")
+finish = 2
 kind = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/ArenaRack"]
@@ -347,6 +371,7 @@ shape = SubResource("Box130x32")
 [node name="ArenaDesk" type="StaticBody2D" parent="Cover"]
 position = Vector2(290, -83)
 script = ExtResource("Prop")
+finish = 2
 kind = 4
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/ArenaDesk"]
@@ -355,22 +380,25 @@ shape = SubResource("Box80x48")
 [node name="SquadSouthCrate" type="StaticBody2D" parent="Cover"]
 position = Vector2(641, 303)
 script = ExtResource("Prop")
+finish = 3
 kind = 1
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/SquadSouthCrate"]
 shape = SubResource("Box106x64")
 
-[node name="SquadEastCrate" type="StaticBody2D" parent="Cover"]
+[node name="SquadForklift" type="StaticBody2D" parent="Cover"]
 position = Vector2(1116, 240)
 script = ExtResource("Prop")
-kind = 1
+finish = 3
+kind = 5
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/SquadEastCrate"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/SquadForklift"]
 shape = SubResource("Box93x58")
 
 [node name="SquadNorthCrate" type="StaticBody2D" parent="Cover"]
 position = Vector2(682, -242)
 script = ExtResource("Prop")
+finish = 2
 kind = 1
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/SquadNorthCrate"]
@@ -379,6 +407,7 @@ shape = SubResource("Box110x59")
 [node name="SquadDesk" type="StaticBody2D" parent="Cover"]
 position = Vector2(1127, -266)
 script = ExtResource("Prop")
+finish = 3
 kind = 4
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/SquadDesk"]
@@ -387,6 +416,7 @@ shape = SubResource("Box84x58")
 [node name="SquadRack" type="StaticBody2D" parent="Cover"]
 position = Vector2(1050, -16)
 script = ExtResource("Prop")
+finish = 3
 kind = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/SquadRack"]
@@ -395,6 +425,7 @@ shape = SubResource("Box118x34")
 [node name="SquadBarrel" type="StaticBody2D" parent="Cover"]
 position = Vector2(748, 165)
 script = ExtResource("Prop")
+finish = 3
 kind = 3
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/SquadBarrel"]
