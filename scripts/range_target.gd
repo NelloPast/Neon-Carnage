@@ -3,8 +3,10 @@ extends StaticBody2D
 
 signal hit(target: StaticBody2D)
 
-const PINK := Color("#e5767d")
-const MINT := Color("#91d1af")
+const INK := Color("#302138")
+const RED := Color("#ef8985")
+const GREEN := Color("#a4dbad")
+const BOARD := Color("#dfbf8d")
 
 @export var number: int = 1
 var active := false
@@ -37,34 +39,41 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 func _draw() -> void:
-	var tint := MINT if knocked_down else (PINK if active else Color("#aa91a1"))
-	var ink := Color("#392940")
-	draw_rect(Rect2(-21, 9, 53, 22), Color(0.19, 0.10, 0.20, 0.35))
-	draw_rect(Rect2(-24, 15, 48, 11), ink)
-	draw_rect(Rect2(-20, 17, 40, 5), Color("#9a817a"))
+	var tint := GREEN if knocked_down else (RED if active else Color("#b69a8d"))
+	draw_rect(Rect2(-18, 13, 46, 14), Color("#282135", 0.42))
+	draw_rect(Rect2(-22, 15, 44, 9), INK)
+	draw_rect(Rect2(-20, 17, 40, 4), Color("#8d7f93"))
+	for x in [-16, 13]:
+		draw_rect(Rect2(x, 18, 3, 2), INK)
 	if knocked_down:
-		draw_rect(Rect2(-14, 0, 28, 11), Color("#4d645e"))
-		draw_rect(Rect2(-7, 4, 5, 3), tint)
-		draw_rect(Rect2(-2, 7, 4, 3), tint)
-		draw_rect(Rect2(2, 4, 3, 3), tint)
-		draw_rect(Rect2(5, 1, 3, 3), tint)
+		draw_rect(Rect2(-14, 1, 28, 14), INK)
+		draw_rect(Rect2(-12, 3, 24, 11), Color("#8a7591"))
+		draw_rect(Rect2(-8, 5, 16, 2), Color("#ab8c9d"))
+		draw_rect(Rect2(-3, 8, 6, 4), tint)
 	else:
-		_plate(Vector2.ZERO, 20, ink)
-		_plate(Vector2.ZERO, 16, Color("#e7c7a6"))
-		_plate(Vector2.ZERO, 11, tint.darkened(0.29))
-		_plate(Vector2.ZERO, 7, Color("#f5ddae"))
-		_plate(Vector2.ZERO, 4, tint)
-		draw_rect(Rect2(-12, -15, 12, 2), Color("#fff0ca"))
-	if pulse > 0.0:
-		var distance := 18.0 + 44.0 * (1.0 - pulse / 0.36)
-		for direction in [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]:
-			var spark: Vector2 = direction * distance
-			draw_rect(Rect2(spark.round(), Vector2(4, 4)), Color(tint, pulse / 0.36))
-	draw_rect(Rect2(-17, -46, 34, 19), ink)
-	draw_string(ThemeDB.fallback_font, Vector2(-17, -31), "%02d" % number, HORIZONTAL_ALIGNMENT_CENTER, 34, 14, tint)
+		_plate(20, INK)
+		_plate(18, Color("#ab817b"))
+		_plate(16, BOARD)
+		_plate(11, tint.darkened(0.15))
+		_plate(8, BOARD)
+		_plate(4, tint)
+		draw_rect(Rect2(-10, -15, 13, 2), Color("#f0d4a0"))
+		draw_rect(Rect2(-13, 10, 5, 2), Color("#aa827c"))
 
-func _plate(pos: Vector2, radius: int, color: Color) -> void:
-	draw_rect(Rect2(pos + Vector2(-radius, -radius / 2.0), Vector2(radius * 2, radius)), color)
-	draw_rect(Rect2(pos + Vector2(-radius / 2.0, -radius), Vector2(radius, radius * 2)), color)
-	var shoulder := radius * 0.70
-	draw_rect(Rect2(pos - Vector2(shoulder, shoulder), Vector2(shoulder * 2, shoulder * 2)), color)
+	var tag := Rect2(-12, -34, 24, 12)
+	draw_rect(tag, INK)
+	draw_rect(Rect2(-10, -33, 20, 9), Color("#635169"))
+	draw_rect(Rect2(6, -31, 2, 4), tint)
+	draw_string(ThemeDB.fallback_font, Vector2(-8, -25), str(number), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#e9cca0"))
+	if pulse > 0.0:
+		var distance := roundf(18.0 + 25.0 * (1.0 - pulse / 0.36))
+		for direction in [Vector2(1, -0.5), Vector2(-1, -0.34), Vector2(0.1, 1)]:
+			draw_rect(Rect2((direction * distance).round(), Vector2(3, 2)), Color(tint, pulse / 0.36))
+
+func _plate(radius: int, color: Color) -> void:
+	var cut := roundi(radius * 0.56)
+	var points := PackedVector2Array([
+		Vector2(-cut, -radius), Vector2(cut, -radius), Vector2(radius, -cut), Vector2(radius, cut),
+		Vector2(cut, radius), Vector2(-cut, radius), Vector2(-radius, cut), Vector2(-radius, -cut),
+	])
+	draw_colored_polygon(points, color)
