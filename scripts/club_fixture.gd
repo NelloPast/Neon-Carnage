@@ -1,7 +1,7 @@
 @tool
 extends StaticBody2D
 
-enum Kind { WALL, BAR, SOFA, TABLE, DECK, SPEAKER, SERVICE }
+enum Kind { WALL, BAR, SOFA, TABLE, DECK, SPEAKER, SERVICE, CAR }
 
 const INK := Color("#27203b")
 const PINK := Color("#df8aae")
@@ -30,6 +30,7 @@ func _draw() -> void:
 		Kind.DECK: _deck(area)
 		Kind.SPEAKER: _speaker(area)
 		Kind.SERVICE: _service(area)
+		Kind.CAR: _car(area)
 
 func _wall(area: Rect2) -> void:
 	draw_rect(area, Color("#6a5a80"))
@@ -119,6 +120,26 @@ func _service(area: Rect2) -> void:
 	for x in range(int(area.position.x) + 12, int(area.end.x) - 12, 24):
 		draw_rect(Rect2(x, area.position.y + 6, 2, area.size.y - 13), Color("#526478"))
 		draw_rect(Rect2(x + 4, area.position.y + 8, 10, 2), Color("#a9acb4"))
+
+func _car(area: Rect2) -> void:
+	var center := area.get_center()
+	for x in [-50, 48]:
+		for side in [-1, 1]:
+			draw_rect(Rect2(center + Vector2(x, side * 29) - Vector2(11, 5), Vector2(22, 10)), INK)
+	var shell := area.grow(-3)
+	draw_rect(shell, Color("#764667"))
+	_top_edge(shell, Color("#de8d9c"))
+	draw_rect(Rect2(shell.position.x + 5, shell.end.y - 6, shell.size.x - 10, 3), Color("#533a56"))
+	var glass := Rect2(center - Vector2(40, 23), Vector2(86, 46))
+	draw_rect(glass, INK)
+	draw_rect(glass.grow(-3), Color("#55738a"))
+	draw_rect(Rect2(center - Vector2(21, 19), Vector2(49, 38)), Color("#a05c76"))
+	draw_rect(Rect2(center - Vector2(18, 19), Vector2(43, 3)), Color("#d88aa2"))
+	draw_rect(Rect2(center + Vector2(31, -15), Vector2(8, 4)), Color("#91c7ca"))
+	for y in [-22, 16]:
+		draw_rect(Rect2(shell.end.x - 5, y, 5, 8), CREAM)
+		draw_rect(Rect2(shell.position.x, y, 5, 8), PINK)
+	draw_rect(Rect2(shell.end.x - 3, -10, 4, 20), Color("#594f64"))
 
 func _top_edge(area: Rect2, color: Color) -> void:
 	draw_rect(Rect2(area.position, Vector2(area.size.x, 3)), color)

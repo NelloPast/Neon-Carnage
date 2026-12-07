@@ -4,12 +4,15 @@ extends Node2D
 const Art = preload("res://scripts/runner_sprites.gd")
 const Prone = preload("res://scripts/prone_actor_art.gd")
 const SHADOW := Color(0.14, 0.08, 0.17, 0.33)
-const PANTS: Array[Color] = [Color("#485677"), Color("#635060"), Color("#3b405a")]
-const SHOES: Array[Color] = [Color("#ecdbb3"), Color("#a78779"), Color("#686779")]
 
 @export var outfit := Art.Outfit.RUNNER:
 	set(value):
 		outfit = value
+		if is_node_ready():
+			_load_frames()
+@export var complexion := Art.Complexion.OUTFIT_DEFAULT:
+	set(value):
+		complexion = value
 		if is_node_ready():
 			_load_frames()
 
@@ -32,7 +35,7 @@ func _ready() -> void:
 	_load_frames()
 
 func _load_frames() -> void:
-	frames = Art.make_poses(outfit, stance)
+	frames = Art.make_poses(outfit, stance, complexion)
 	queue_redraw()
 
 func set_pose(look: Vector2, motion: Vector2, speed: float, phase: float, held: Art.Stance = Art.Stance.IDLE) -> void:
@@ -87,12 +90,12 @@ func _draw_leg(endpoint: Vector2, side: float, shade: Color) -> void:
 	var foot := endpoint.round()
 	var hip := Vector2(side * 3.4, 5.5)
 	draw_line(hip, foot, Art.OUTLINE * shade, 8.0)
-	draw_line(hip, foot, PANTS[outfit] * shade, 5.0)
+	draw_line(hip, foot, Art.TROUSERS[outfit] * shade, 5.0)
 	var direction := travel if pace > 0.2 else facing
 	draw_set_transform(foot, snappedf(direction.angle(), PI / 4.0))
 	draw_rect(Rect2(-4, -3, 9, 7), Art.OUTLINE * shade)
-	draw_rect(Rect2(-3, -2, 7, 4), SHOES[outfit] * shade)
-	draw_rect(Rect2(-2, -2, 2, 4), PANTS[outfit] * shade)
+	draw_rect(Rect2(-3, -2, 7, 4), Art.SHOES[outfit] * shade)
+	draw_rect(Rect2(-2, -2, 2, 4), Art.TROUSERS[outfit] * shade)
 	draw_set_transform(Vector2.ZERO)
 
 func _draw_fallen(frame: ImageTexture, shade: Color) -> void:
@@ -106,7 +109,7 @@ func _draw_fallen(frame: ImageTexture, shade: Color) -> void:
 		draw_texture_rect(frame, Rect2(-23, -23, 46, 46), false, shade)
 		draw_set_transform(Vector2.ZERO)
 		return
-	var flat := Prone.frame(outfit, fall_variant % Prone.POSES.size())
+	var flat := Prone.frame(outfit, fall_variant % Prone.POSES.size(), complexion)
 	var size := Vector2(flat.get_size()) * Art.PIXEL_SIZE
 	var area := Rect2(-size * 0.5, size)
 	var landing := smoothstep(0.40, 0.78, fall_progress)

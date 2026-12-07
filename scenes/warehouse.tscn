@@ -513,14 +513,18 @@ shape = SubResource("TargetCircle")
 [node name="Warmup1" parent="Warmup" instance=ExtResource("Guard")]
 position = Vector2(125, -92)
 route = PackedVector2Array(153, -99, 98, -27, 82, 78, 75, -70)
+complexion = 1
 
 [node name="Warmup2" parent="Warmup" instance=ExtResource("Guard")]
 position = Vector2(383, -124)
 route = PackedVector2Array(408, -64, 387, 54, 332, 89, 372, -119)
+outfit = 4
+complexion = 2
 
 [node name="Warmup3" parent="Warmup" instance=ExtResource("Guard")]
 position = Vector2(267, 210)
 route = PackedVector2Array(241, 238, 178, 232, 138, 149, 273, 159)
+outfit = 6
 
 [node name="Squad" type="Node2D" parent="."]
 
@@ -528,6 +532,7 @@ route = PackedVector2Array(241, 238, 178, 232, 138, 149, 273, 159)
 position = Vector2(601, -134)
 route = PackedVector2Array(635, -112, 717, -107, 725, -181, 602, -166)
 outfit = 2
+complexion = 2
 has_pistol = true
 
 [node name="Final2" parent="Squad" instance=ExtResource("Guard")]
@@ -537,17 +542,19 @@ route = PackedVector2Array(755, 90, 755, 190, 671, 207, 617, 106)
 [node name="Final3" parent="Squad" instance=ExtResource("Guard")]
 position = Vector2(843, -245)
 route = PackedVector2Array(908, -242, 881, -300, 793, -292, 787, -240)
-outfit = 2
+outfit = 8
 has_pistol = true
 
 [node name="Final4" parent="Squad" instance=ExtResource("Guard")]
 position = Vector2(1123, -104)
 route = PackedVector2Array(1109, -74, 1130, 37, 1012, 38, 1012, -107)
+complexion = 2
 
 [node name="Final5" parent="Squad" instance=ExtResource("Guard")]
 position = Vector2(1008, 176)
 route = PackedVector2Array(993, 282, 1128, 307, 1135, 151, 1012, 156)
-outfit = 2
+outfit = 8
+complexion = 1
 has_pistol = true
 
 [node name="Pickups" type="Node2D" parent="."]

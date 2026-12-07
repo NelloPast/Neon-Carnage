@@ -1,7 +1,9 @@
 @tool
 extends Node2D
 
-const BOUNDS := Rect2(-1200, -744, 2400, 1488)
+const BOUNDS := Rect2(-1200, -744, 2400, 1728)
+const STREET := Rect2(-1176, 744, 720, 216)
+const FRONT_DOOR := Rect2(-1124, 720, 172, 24)
 const ROOMS: Array[Rect2] = [
 	Rect2(-1176, 432, 720, 288),
 	Rect2(-1176, -148, 720, 556),
@@ -11,6 +13,7 @@ const ROOMS: Array[Rect2] = [
 	Rect2(456, -720, 720, 668),
 	Rect2(456, -28, 720, 404),
 	Rect2(456, 400, 720, 320),
+	STREET,
 ]
 const EXIT := Vector2(1088, 661)
 const DANCE := Rect2(-336, -205, 672, 630)
@@ -43,6 +46,7 @@ func _draw() -> void:
 	_dance()
 	_service()
 	_vip()
+	_street()
 	for y in [-487, -58, 292, 580]:
 		_threshold(Vector2(-444, y), TEAL)
 	for y in [-521, -134, 202, 566]:
@@ -57,13 +61,14 @@ func _draw() -> void:
 		_threshold(Vector2(x, -40), AMBER, PI * 0.5)
 	for x in [740, 1050]:
 		_threshold(Vector2(x, 388), PINK, PI * 0.5)
+	_front_door()
 	_exit()
 
 func _entrance_and_bar() -> void:
 	_tile_floor(ROOMS[0], Color("#584866"), Color("#463752"), 48)
 	_carpet(Rect2(-1150, 529, 416, 168), Color("#85395f"), Color("#e77f9d"))
-	_wall_light(Vector2(-1050, 706), PINK, PI)
-	_wall_light(Vector2(-616, 704), TEAL, PI)
+	_wall_light(Vector2(-915, 717), PINK, PI)
+	_wall_light(Vector2(-616, 717), TEAL, PI)
 	_direction_mark(Vector2(-497, 579), TEAL)
 
 	_parquet(ROOMS[1], Color("#9b5b69"), Color("#75445d"))
@@ -75,6 +80,34 @@ func _entrance_and_bar() -> void:
 	_wall_light(Vector2(-832, 398), PINK, PI)
 	_spill(Vector2(-846, 60), Color("#774454"))
 	_spill(Vector2(-820, 323), Color("#774454"))
+
+func _street() -> void:
+	draw_rect(Rect2(-444, 744, 1620, 240), Color("#292138"))
+	draw_rect(STREET, Color("#403749"))
+	_tile_floor(Rect2(-1176, 744, 720, 61), Color("#726278"), Color("#5d4c67"), 36)
+	_tile_floor(Rect2(-1176, 932, 720, 28), Color("#63566b"), Color("#524358"), 38)
+	draw_rect(Rect2(-1176, 803, 720, 5), Color("#8c7883"))
+	draw_rect(Rect2(-1176, 808, 720, 3), Color("#332a40"))
+	draw_rect(Rect2(-1176, 929, 720, 3), Color("#826f80"))
+	for x in range(-1155, -485, 95):
+		draw_rect(Rect2(x, 907, 48, 3), Color("#a58e82"))
+		draw_rect(Rect2(x + 4, 908, 21, 1), Color("#c4a58c"))
+	for x in [-1113, -955, -622]:
+		draw_rect(Rect2(x, 827, 34, 3), Color("#594657"))
+		draw_rect(Rect2(x + 6, 832, 21, 2), Color("#634d64"))
+	_wall_light(Vector2(-1154, 748), PINK, 0.0, 22.0)
+	_wall_light(Vector2(-914, 748), TEAL)
+	_wall_light(Vector2(-563, 951), AMBER, PI)
+	draw_rect(Rect2(-713, 810, 119, 2), Color("#7d6a80"))
+	draw_rect(Rect2(-713, 810, 2, 101), Color("#7d6a80"))
+
+func _front_door() -> void:
+	draw_rect(FRONT_DOOR, Color("#625269"))
+	draw_rect(Rect2(FRONT_DOOR.position, Vector2(FRONT_DOOR.size.x, 3)), Color("#473950"))
+	draw_rect(Rect2(FRONT_DOOR.position.x, FRONT_DOOR.end.y - 3, FRONT_DOOR.size.x, 3), Color("#887286"))
+	for x in [FRONT_DOOR.position.x, FRONT_DOOR.end.x - 6.0]:
+		draw_rect(Rect2(x, FRONT_DOOR.position.y, 6, FRONT_DOOR.size.y), INK)
+		draw_rect(Rect2(x + 2, FRONT_DOOR.position.y + 3, 2, FRONT_DOOR.size.y - 6), Color("#aa809d"))
 
 func _lounge() -> void:
 	_tile_floor(ROOMS[2], Color("#49496e"), Color("#3d395c"), 58)
@@ -179,11 +212,12 @@ func _rim(area: Rect2, color: Color) -> void:
 	draw_rect(area, color, false, 2)
 	draw_rect(Rect2(area.position + Vector2(9, 6), Vector2(area.size.x - 18, 2)), color.lightened(0.36))
 
-func _wall_light(at: Vector2, tint: Color, rotation_angle := 0.0) -> void:
+func _wall_light(at: Vector2, tint: Color, rotation_angle := 0.0, left_extent := INF) -> void:
 	draw_set_transform(at, rotation_angle)
 	for band in 8:
 		var width := 29 + band * 5
-		draw_rect(Rect2(-width, 5 + band * 9, width * 2, 9), Color(tint, 0.40 - band * 0.048))
+		var left := minf(width, left_extent)
+		draw_rect(Rect2(-left, 5 + band * 9, width + left, 9), Color(tint, 0.40 - band * 0.048))
 	draw_rect(Rect2(-28, -5, 56, 10), INK)
 	draw_rect(Rect2(-24, -2, 48, 4), tint)
 	draw_rect(Rect2(-17, -1, 34, 2), tint.lightened(0.40))

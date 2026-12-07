@@ -1,7 +1,7 @@
 extends "res://scripts/combat_level.gd"
 
 const Floor = preload("res://scripts/club_floor.gd")
-const SPAWN := Vector2(-1050, 612)
+const SPAWN := Vector2(-1049, 850)
 const AMMO: Array[Vector2] = [
 	Vector2(-1058, 77), Vector2(-557, -597), Vector2(84, 526), Vector2(616, 318),
 ]
