@@ -1,7 +1,5 @@
-extends Node2D
+extends "res://scripts/combat_level.gd"
 
-const Guard = preload("res://scripts/warehouse_guard.gd")
-const Item = preload("res://scripts/ground_pickup.gd")
 const Blaster = preload("res://scripts/player_blaster.gd")
 const Target = preload("res://scripts/range_target.gd")
 const Gate = preload("res://scripts/training_gate.gd")
@@ -12,10 +10,6 @@ const STARTS: Array[Vector2] = [
 	Vector2(-1075, 101), Vector2(-633, 161), Vector2(-52, -169), Vector2(552, 126),
 ]
 
-@onready var player := $Player as CharacterBody2D
-@onready var hud = $HUD
-@onready var camera := $Player/Camera2D as Camera2D
-@onready var blaster := $Player/Blaster as Blaster
 @onready var gates: Array[Gate] = [$Gates/Gate1 as Gate, $Gates/Gate2 as Gate, $Gates/Gate3 as Gate]
 
 var basic_targets: Array[Target] = []
@@ -31,11 +25,6 @@ var basics := Basics.PICKUP
 var aim_time := 0.0
 
 func _ready() -> void:
-	blaster.drops = $Pickups
-	camera.limit_left = int(Floor.BOUNDS.position.x)
-	camera.limit_top = int(Floor.BOUNDS.position.y)
-	camera.limit_right = int(Floor.BOUNDS.end.x)
-	camera.limit_bottom = int(Floor.BOUNDS.end.y)
 	for node in $BasicTargets.get_children():
 		basic_targets.append(node as Target)
 	for node in $CoverTargets.get_children():
@@ -43,33 +32,23 @@ func _ready() -> void:
 	for target in basic_targets + cover_targets:
 		target.hit.connect(_on_target_hit)
 
-	var navigation := _build_navigation()
 	for node in $Warmup.get_children():
 		patrol.append(node as Guard)
 	for node in $Squad.get_children():
 		squad.append(node as Guard)
-	for guard in patrol + squad:
-		guard.setup(player, navigation)
-		guard.caught_player.connect(_on_player_caught)
-		guard.disabled.connect(_on_guard_disabled)
-
-	hud.setup(Floor.BOUNDS, _solids($Walls) + _solids($Cover), Floor.ROOMS)
-	hud.start_requested.connect(_resume)
-	hud.resume_requested.connect(_resume)
-	hud.restart_requested.connect(_restart_level)
-	hud.retry_requested.connect(_retry_station)
-	hud.quit_requested.connect(get_tree().quit)
-	hud.pause_requested.connect(_pause)
+	var all_guards: Array[Guard] = patrol + squad
+	_setup_combat(Floor.BOUNDS, Floor.ROOMS, all_guards)
+	hud.club_requested.connect(_open_club)
 	_prepare_station(0)
 	get_tree().paused = true
 	hud.show_title()
 
 func _process(delta: float) -> void:
-	hud.set_player(player.position)
-	hud.set_equipment(blaster.weapon, blaster.rounds, blaster.reserve, blaster.reload_left, blaster.nearby_item())
+	_update_combat_hud()
 	if finish_left > 0.0:
 		finish_left = maxf(0.0, finish_left - delta)
 		if finish_left <= 0.0:
+			Sound.play(player, Sound.Cue.COMPLETE)
 			get_tree().paused = true
 			hud.show_complete()
 		return
@@ -117,14 +96,10 @@ func _update_basics(delta: float) -> void:
 
 func _prepare_station(index: int) -> void:
 	finish_left = 0.0
-	for item in $Pickups.get_children():
-		item.queue_free()
+	_reset_player(STARTS[index], Item.Kind.KNIFE if index == 0 else Item.Kind.PISTOL)
 	if index == 0:
-		blaster.reset_loadout(Item.Kind.KNIFE)
 		blaster.spawn_item(Item.Kind.PISTOL, Vector2(-988, 142), Blaster.CAPACITY, Blaster.STARTING_RESERVE)
 		blaster.spawn_item(Item.Kind.AMMO, Vector2(-747, 307), 0, 12)
-	else:
-		blaster.reset_loadout(Item.Kind.PISTOL)
 	if index <= 1:
 		blaster.spawn_item(Item.Kind.AMMO, Vector2(-610, 104), 0, 12)
 	if index <= 2:
@@ -145,10 +120,6 @@ func _prepare_station(index: int) -> void:
 	for guard in squad:
 		guard.reset_guard()
 		guard.set_engaged(false)
-	player.position = STARTS[index]
-	player.velocity = Vector2.ZERO
-	camera.reset_smoothing()
-	hud.set_player(player.position)
 	_enter_station(index)
 
 func _enter_station(index: int) -> void:
@@ -194,10 +165,7 @@ func _update_targets(targets: Array[Target]) -> void:
 	else:
 		hud.set_lesson("Обойди перегородку", "Смени позицию, чтобы увидеть вторую мишень.", count)
 
-func _on_guard_disabled(body: CharacterBody2D) -> void:
-	var guard := body as Guard
-	var kind := Item.Kind.PISTOL if guard.has_pistol else Item.Kind.KNIFE
-	blaster.spawn_item(kind, guard.drop_position, guard.gun_rounds, guard.gun_spare, true)
+func _guard_defeated() -> void:
 	if station >= 2 and not waiting_for_entry:
 		_update_guards()
 
@@ -224,54 +192,16 @@ func _current_guards() -> Array[Guard]:
 func _open_next(count: String) -> void:
 	waiting_for_entry = true
 	gates[station].set_open(true)
+	Sound.play(gates[station], Sound.Cue.GATE)
 	hud.set_guard_alert(false)
 	hud.set_lesson("Дверь открыта", "Войди в следующий зал через светящийся проход.", count)
 
-func _on_player_caught(by_shot: bool) -> void:
-	if get_tree().paused:
-		return
-	get_tree().paused = true
-	hud.show_caught(by_shot)
-
-func _pause() -> void:
-	blaster.clear_requests()
-	get_tree().paused = true
-	hud.show_pause()
-
-func _resume() -> void:
-	hud.show_play()
-	get_tree().paused = false
-
-func _retry_station() -> void:
+func _reset_encounter() -> void:
 	_prepare_station(station)
-	_resume()
 
 func _restart_level() -> void:
 	_prepare_station(0)
 	_resume()
 
-func _solids(group: Node2D) -> Array[Rect2]:
-	var areas: Array[Rect2] = []
-	for body in group.get_children():
-		var collider := body.get_node("CollisionShape2D") as CollisionShape2D
-		var area := collider.shape.get_rect()
-		area.position += collider.global_position
-		areas.append(area)
-	return areas
-
-func _build_navigation() -> AStarGrid2D:
-	var grid := AStarGrid2D.new()
-	grid.cell_size = Vector2(24, 24)
-	var start := Vector2i((Floor.BOUNDS.position / grid.cell_size).ceil())
-	var end := Vector2i((Floor.BOUNDS.end / grid.cell_size).floor()) + Vector2i.ONE
-	grid.region = Rect2i(start, end - start)
-	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-	grid.update()
-	for solid in _solids($Walls) + _solids($Cover):
-		var area := solid.grow(15.0)
-		var first := Vector2i((area.position / grid.cell_size).ceil()).max(start)
-		var last := Vector2i((area.end / grid.cell_size).floor()).min(end - Vector2i.ONE)
-		for y in range(first.y, last.y + 1):
-			for x in range(first.x, last.x + 1):
-				grid.set_point_solid(Vector2i(x, y))
-	return grid
+func _open_club() -> void:
+	get_tree().change_scene_to_file.call_deferred("res://scenes/club.tscn")
