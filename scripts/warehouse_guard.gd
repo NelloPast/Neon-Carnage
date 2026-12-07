@@ -32,6 +32,7 @@ const SHOT_SEARCH_TIME := 4.5
 @export var has_pistol := false
 @export var weapon := Item.Kind.KNIFE
 @export var outfit: Sprites.Outfit = Sprites.Outfit.FLOOR_GUARD
+@export var complexion := Sprites.Complexion.OUTFIT_DEFAULT
 @onready var body_shape := $CollisionShape2D as CollisionShape2D
 
 var player: CharacterBody2D
@@ -70,6 +71,7 @@ var next_step := 0
 func _ready() -> void:
 	body_art = RunnerArt.new()
 	body_art.outfit = outfit
+	body_art.complexion = complexion
 	body_art.fall_variant = get_index()
 	add_child(body_art)
 	weapon_layer = Node2D.new()
