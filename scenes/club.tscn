@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/club.gd" id="Club"]
 [ext_resource type="Script" path="res://scripts/club_floor.gd" id="Floor"]
 [ext_resource type="Script" path="res://scripts/club_fixture.gd" id="Fixture"]
+[ext_resource type="Script" path="res://scripts/club_music.gd" id="Music"]
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="Player"]
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="HUD"]
 [ext_resource type="PackedScene" path="res://scenes/warehouse_guard.tscn" id="Guard"]
@@ -1023,3 +1024,7 @@ z_index = 1
 position = Vector2(-1049, 850)
 
 [node name="HUD" parent="." instance=ExtResource("HUD")]
+
+[node name="Music" type="AudioStreamPlayer" parent="."]
+process_mode = 3
+script = ExtResource("Music")
