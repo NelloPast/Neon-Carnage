@@ -4,6 +4,7 @@ enum Kind { UNARMED, KNIFE, PISTOL, AMMO }
 
 const Art = preload("res://scripts/weapon_art.gd")
 const Sprites = preload("res://scripts/runner_sprites.gd")
+const Sound = preload("res://scripts/warehouse_sound.gd")
 
 const PAPER := Color("#f8dfad")
 const INK := Color("#34263d")
@@ -16,6 +17,8 @@ var toss_time := 0.0
 func _process(delta: float) -> void:
 	if toss_time > 0.0:
 		toss_time = maxf(0.0, toss_time - delta)
+		if toss_time == 0.0:
+			Sound.play(self, Sound.Cue.DROP)
 		queue_redraw()
 
 static func label_for(item: Kind) -> String:

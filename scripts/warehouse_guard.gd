@@ -6,6 +6,7 @@ signal disabled(guard: CharacterBody2D)
 const RunnerArt = preload("res://scripts/runner_art.gd")
 const Sprites = preload("res://scripts/runner_sprites.gd")
 const WeaponArt = preload("res://scripts/weapon_art.gd")
+const Sound = preload("res://scripts/warehouse_sound.gd")
 
 const PATROL_SPEED := 94.0
 const CHASE_SPEED := 185.0
@@ -189,6 +190,7 @@ func _shot_path() -> Dictionary:
 
 func _fire_pistol() -> void:
 	gun_rounds -= 1
+	Sound.play(self, Sound.Cue.GUARD_PISTOL)
 	shoot_delay = GUN_COOLDOWN
 	var hit := _shot_path()
 	tracer_to = hit.get("position", global_position + shot_direction * GUN_RANGE)
@@ -317,6 +319,7 @@ func _process(delta: float) -> void:
 	fall_time = minf(FALL_TIME, fall_time + delta)
 	body_art.set_fall(fall_offset / Sprites.DISPLAY_SCALE, fall_time / FALL_TIME)
 	if fall_time >= FALL_TIME:
+		Sound.play(self, Sound.Cue.FALL, fall_offset)
 		set_process(false)
 
 func _sync_art(delta: float) -> void:

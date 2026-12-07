@@ -1,3 +1,4 @@
+@tool
 extends RefCounted
 
 enum Outfit { RUNNER, FLOOR_GUARD, SECURITY }

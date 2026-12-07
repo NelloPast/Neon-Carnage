@@ -3,6 +3,7 @@ extends StaticBody2D
 
 signal hit(target: StaticBody2D)
 
+const Sound = preload("res://scripts/warehouse_sound.gd")
 const INK := Color("#302138")
 const RED := Color("#ef8985")
 const GREEN := Color("#a4dbad")
@@ -29,6 +30,7 @@ func receive_shot() -> void:
 		return
 	knocked_down = true
 	pulse = 0.36
+	Sound.play(self, Sound.Cue.TARGET)
 	set_deferred("collision_layer", 0)
 	queue_redraw()
 	hit.emit(self)

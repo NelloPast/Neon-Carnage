@@ -20,6 +20,7 @@ script = ExtResource("2")
 shape = SubResource("PlayerShape")
 
 [node name="Blaster" type="Node2D" parent="."]
+process_mode = 1
 z_index = 1
 script = ExtResource("3")
 

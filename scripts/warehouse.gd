@@ -6,13 +6,15 @@ const Blaster = preload("res://scripts/player_blaster.gd")
 const Target = preload("res://scripts/range_target.gd")
 const Gate = preload("res://scripts/training_gate.gd")
 const Floor = preload("res://scripts/warehouse_floor.gd")
+const Sound = preload("res://scripts/warehouse_sound.gd")
+const Player = preload("res://scenes/player.gd")
 
 const STATION_COUNT := 4
 const STARTS: Array[Vector2] = [
 	Vector2(-1075, 101), Vector2(-633, 161), Vector2(-52, -169), Vector2(552, 126),
 ]
 
-@onready var player := $Player as CharacterBody2D
+@onready var player := $Player as Player
 @onready var hud = $HUD
 @onready var camera := $Player/Camera2D as Camera2D
 @onready var blaster := $Player/Blaster as Blaster
@@ -57,9 +59,9 @@ func _ready() -> void:
 	hud.start_requested.connect(_resume)
 	hud.resume_requested.connect(_resume)
 	hud.restart_requested.connect(_restart_level)
-	hud.retry_requested.connect(_retry_station)
 	hud.quit_requested.connect(get_tree().quit)
 	hud.pause_requested.connect(_pause)
+	player.respawn_wait_changed.connect(hud.set_respawn_wait)
 	_prepare_station(0)
 	get_tree().paused = true
 	hud.show_title()
@@ -70,6 +72,7 @@ func _process(delta: float) -> void:
 	if finish_left > 0.0:
 		finish_left = maxf(0.0, finish_left - delta)
 		if finish_left <= 0.0:
+			Sound.play(player, Sound.Cue.COMPLETE)
 			get_tree().paused = true
 			hud.show_complete()
 		return
@@ -117,6 +120,7 @@ func _update_basics(delta: float) -> void:
 
 func _prepare_station(index: int) -> void:
 	finish_left = 0.0
+	player.clear_respawn_wait()
 	for item in $Pickups.get_children():
 		item.queue_free()
 	if index == 0:
@@ -147,6 +151,7 @@ func _prepare_station(index: int) -> void:
 		guard.set_engaged(false)
 	player.position = STARTS[index]
 	player.velocity = Vector2.ZERO
+	camera.position = Vector2.ZERO
 	camera.reset_smoothing()
 	hud.set_player(player.position)
 	_enter_station(index)
@@ -224,27 +229,36 @@ func _current_guards() -> Array[Guard]:
 func _open_next(count: String) -> void:
 	waiting_for_entry = true
 	gates[station].set_open(true)
+	Sound.play(gates[station], Sound.Cue.GATE)
 	hud.set_guard_alert(false)
 	hud.set_lesson("Дверь открыта", "Войди в следующий зал через светящийся проход.", count)
 
-func _on_player_caught(by_shot: bool) -> void:
+func _on_player_caught(_by_shot: bool) -> void:
 	if get_tree().paused:
 		return
+	Sound.play(player, Sound.Cue.CAUGHT)
 	get_tree().paused = true
-	hud.show_caught(by_shot)
+	_respawn_at_station.call_deferred()
 
 func _pause() -> void:
 	blaster.clear_requests()
+	player.process_mode = Node.PROCESS_MODE_INHERIT
 	get_tree().paused = true
 	hud.show_pause()
 
 func _resume() -> void:
 	hud.show_play()
-	get_tree().paused = false
+	if player.waiting_for_action:
+		player.wait_for_first_action()
+	else:
+		get_tree().paused = false
 
-func _retry_station() -> void:
+func _respawn_at_station() -> void:
 	_prepare_station(station)
-	_resume()
+	hud.set_equipment(blaster.weapon, blaster.rounds, blaster.reserve, blaster.reload_left, null)
+	hud.show_play()
+	hud.flash_respawn()
+	player.wait_for_first_action()
 
 func _restart_level() -> void:
 	_prepare_station(0)

@@ -3,6 +3,7 @@ extends Node2D
 const Item = preload("res://scripts/ground_pickup.gd")
 const Art = preload("res://scripts/weapon_art.gd")
 const Outfit = preload("res://scripts/runner_sprites.gd")
+const Sound = preload("res://scripts/warehouse_sound.gd")
 const CAPACITY := 6
 const STARTING_RESERVE := 12
 const RELOAD_TIME := 0.72
@@ -113,9 +114,7 @@ func _physics_process(delta: float) -> void:
 	trace_left = maxf(0.0, trace_left - delta)
 	slash_left = maxf(0.0, slash_left - delta)
 	empty_flash = maxf(0.0, empty_flash - delta)
-	crosshair = get_global_mouse_position()
-	if crosshair.distance_squared_to(global_position) > 1.0:
-		aim_direction = global_position.direction_to(crosshair)
+	_update_aim()
 	if drop_requested and drops != null:
 		_drop_weapon()
 	elif pickup_requested:
@@ -127,8 +126,10 @@ func _physics_process(delta: float) -> void:
 			var loaded := mini(CAPACITY - rounds, reserve)
 			rounds += loaded
 			reserve -= loaded
+			Sound.play(self, Sound.Cue.RELOAD_IN)
 	if reload_requested and weapon == Item.Kind.PISTOL and reload_left <= 0.0 and rounds < CAPACITY and reserve > 0:
 		reload_left = RELOAD_TIME
+		Sound.play(self, Sound.Cue.RELOAD_OUT)
 
 	var end := global_position + aim_direction * SHOT_RANGE
 	var hit := _ray(end, SHOT_MASK)
@@ -144,6 +145,29 @@ func _physics_process(delta: float) -> void:
 	weapon_layer.queue_redraw()
 	queue_redraw()
 
+func update_aim_preview() -> void:
+	_update_aim()
+	aimed_body = null
+	weapon_layer.queue_redraw()
+	queue_redraw()
+
+func fire_from_respawn() -> bool:
+	if weapon != Item.Kind.PISTOL or not firing_enabled or rounds <= 0 or reload_left > 0.0 or cooldown > 0.0:
+		return false
+	_update_aim()
+	var end := global_position + aim_direction * SHOT_RANGE
+	var hit := _ray(end, SHOT_MASK)
+	aimed_body = hit.get("collider")
+	_fire(end, hit)
+	weapon_layer.queue_redraw()
+	queue_redraw()
+	return true
+
+func _update_aim() -> void:
+	crosshair = get_global_mouse_position()
+	if crosshair.distance_squared_to(global_position) > 1.0:
+		aim_direction = global_position.direction_to(crosshair)
+
 func _ray(end: Vector2, mask: int) -> Dictionary:
 	var ray := PhysicsRayQueryParameters2D.create(global_position, end, mask, [player.get_rid()])
 	return get_world_2d().direct_space_state.intersect_ray(ray)
@@ -152,8 +176,10 @@ func _fire(end: Vector2, hit: Dictionary) -> void:
 	cooldown = RECOIL_TIME
 	if rounds <= 0:
 		empty_flash = 0.33
+		Sound.play(self, Sound.Cue.EMPTY)
 		return
 	rounds -= 1
+	Sound.play(self, Sound.Cue.PISTOL)
 	trace_left = TRACE_TIME
 	trace_to = hit.get("position", end)
 	var visual_direction := Outfit.snap_direction(aim_direction)
@@ -162,11 +188,14 @@ func _fire(end: Vector2, hit: Dictionary) -> void:
 	trace_hit = not hit.is_empty()
 	if aimed_body != null and aimed_body.has_method("receive_shot"):
 		aimed_body.call("receive_shot")
+	elif trace_hit:
+		Sound.play(self, Sound.Cue.RICOCHET, trace_to - global_position)
 
 func _swing() -> void:
 	cooldown = 0.31
 	slash_left = 0.15
 	slash_angle = aim_direction.angle()
+	Sound.play(self, Sound.Cue.KNIFE)
 	var hit := _ray(global_position + aim_direction * KNIFE_RANGE, 1 | 2)
 	var body: Object = hit.get("collider")
 	if body != null and body.has_method("receive_melee"):
@@ -193,6 +222,7 @@ func _pick_up() -> void:
 	if item.kind == Item.Kind.AMMO:
 		if weapon == Item.Kind.PISTOL:
 			reserve += item.reserve
+			Sound.play(self, Sound.Cue.PICKUP)
 			item.queue_free()
 		return
 	_drop_weapon()
@@ -200,6 +230,7 @@ func _pick_up() -> void:
 	rounds = item.rounds
 	reserve = item.reserve
 	empty_flash = 0.0
+	Sound.play(self, Sound.Cue.PICKUP)
 	item.queue_free()
 
 func _draw_held_weapon() -> void:

@@ -3,7 +3,6 @@ extends CanvasLayer
 signal start_requested
 signal resume_requested
 signal restart_requested
-signal retry_requested
 signal quit_requested
 signal pause_requested
 
@@ -31,6 +30,9 @@ var ammo: Label
 var equipment_hint: Label
 var pickup_prompt: Label
 var pickup_panel: Panel
+var respawn_prompt: Control
+var respawn_flash := ColorRect.new()
+var respawn_tween: Tween
 var guard_alert: Label
 var status_heading: Label
 var lesson_hint: Label
@@ -113,11 +115,17 @@ func show_pause() -> void:
 func set_guard_alert(active: bool) -> void:
 	guard_alert.visible = active
 
-func show_caught(by_shot: bool = false) -> void:
-	if by_shot:
-		_show_overlay("caught", "Тебя подстрелили", "Красная линия предупреждает о выстреле. Уйди за перегородку или опереди стрелка.", "Повторить зал", "")
-		return
-	_show_overlay("caught", "Тебя заметили", "Охрана догнала тебя. Повтори этот зал и используй перегородки, чтобы разорвать погоню.", "Повторить зал", "")
+func set_respawn_wait(active: bool) -> void:
+	respawn_prompt.visible = active
+
+func flash_respawn() -> void:
+	if respawn_tween != null:
+		respawn_tween.kill()
+	respawn_flash.color = Color("#d34e76", 0.42)
+	respawn_flash.show()
+	respawn_tween = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	respawn_tween.tween_property(respawn_flash, "color:a", 0.0, 0.28)
+	respawn_tween.tween_callback(respawn_flash.hide)
 
 func show_complete() -> void:
 	_show_overlay("complete", "Полигон пройден", "Все мишени поражены, оба зала с охраной зачищены.", "Пройти ещё раз", "")
@@ -140,6 +148,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _build_play_ui() -> void:
+	_mount(respawn_flash, play_ui, Rect2(0, 0, 1280, 720))
+	respawn_flash.hide()
 	_panel(play_ui, Rect2(30, 28, 430, 129), Color(INK, 0.93), Color("#9a6e77"))
 	_panel(play_ui, Rect2(30, 28, 4, 129), MINT)
 	status_heading = _label(play_ui, Rect2(49, 42, 234, 21), "", 13, MINT)
@@ -169,6 +179,13 @@ func _build_play_ui() -> void:
 	pickup_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	pickup_panel.hide()
 	pickup_prompt.hide()
+	respawn_prompt = Control.new()
+	_mount(respawn_prompt, play_ui, Rect2(414, 574, 452, 38))
+	_panel(respawn_prompt, Rect2(0, 0, 452, 38), INK, Color("#9a6e77"))
+	_panel(respawn_prompt, Rect2(0, 0, 4, 38), PINK)
+	var prompt := _label(respawn_prompt, Rect2(8, 0, 436, 38), "Мышь · осмотреться    WASD / ЛКМ · начать", 15, PAPER)
+	prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	respawn_prompt.hide()
 
 func _build_title() -> void:
 	var backdrop = TitleBackdrop.new()
@@ -232,7 +249,6 @@ func _activate_primary() -> void:
 		"map": show_title()
 		"pause": resume_requested.emit()
 		"complete": restart_requested.emit()
-		"caught": retry_requested.emit()
 
 func _mount(control: Control, parent: Control, bounds: Rect2) -> void:
 	parent.add_child(control)
