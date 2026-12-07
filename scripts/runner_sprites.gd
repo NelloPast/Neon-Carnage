@@ -2,7 +2,7 @@
 extends RefCounted
 
 enum Outfit { RUNNER, FLOOR_GUARD, SECURITY }
-enum Stance { IDLE, KNIFE, PISTOL }
+enum Stance { IDLE, KNIFE, PISTOL, LONG_GUN }
 
 const PIXEL_SIZE := 46.0 / 28.0
 const DISPLAY_SCALE := 1.17
@@ -27,7 +27,7 @@ static var hair_palettes: Array[PackedColorArray] = [
 static var cached: Dictionary = {}
 
 static func make_poses(outfit: Outfit, stance: Stance = Stance.IDLE) -> Array[ImageTexture]:
-	var key := int(outfit) * 3 + int(stance)
+	var key := int(outfit) * Stance.size() + int(stance)
 	if cached.has(key):
 		return cached[key]
 	var frames: Array[ImageTexture] = []
@@ -46,7 +46,7 @@ static func weapon_offset(forward: Vector2) -> Vector2:
 	return Vector2(2.7 * upward, 1.8 * (1.0 - upward))
 
 static func weapon_grip(stance: Stance) -> Vector2:
-	return Vector2(14.4, 2.3) if stance == Stance.PISTOL else Vector2(13.4, 0.3)
+	return Vector2(13.4, 0.3) if stance == Stance.KNIFE else Vector2(14.4, 2.3)
 
 static func _draw_character(outfit: Outfit, forward: Vector2, stance: Stance) -> ImageTexture:
 	var surface := Image.create_empty(28, 28, false, Image.FORMAT_RGBA8)
@@ -66,6 +66,8 @@ static func _draw_character(outfit: Outfit, forward: Vector2, stance: Stance) ->
 		far_hand = weapon_offset(forward) * 0.50 + Vector2(7.9, -6.3).rotated(axis)
 	elif stance == Stance.PISTOL:
 		far_hand = weapon_offset(forward) + Vector2(14.4, -2.3).rotated(axis)
+	elif stance == Stance.LONG_GUN:
+		far_hand = weapon_offset(forward) + Vector2(21.0, -2.0).rotated(axis)
 	var near_elbow := near_shoulder.lerp(near_hand, 0.42) + across * 1.1
 	var far_elbow := far_shoulder.lerp(far_hand, 0.42) - across * 1.1
 

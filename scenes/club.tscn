@@ -1,0 +1,942 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/club.gd" id="Club"]
+[ext_resource type="Script" path="res://scripts/club_floor.gd" id="Floor"]
+[ext_resource type="Script" path="res://scripts/club_fixture.gd" id="Fixture"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="Player"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="HUD"]
+[ext_resource type="PackedScene" path="res://scenes/warehouse_guard.tscn" id="Guard"]
+
+[sub_resource type="RectangleShape2D" id="Box2400x24"]
+size = Vector2(2400, 24)
+
+[sub_resource type="RectangleShape2D" id="Box24x1440"]
+size = Vector2(24, 1440)
+
+[sub_resource type="RectangleShape2D" id="Box24x165"]
+size = Vector2(24, 165)
+
+[sub_resource type="RectangleShape2D" id="Box24x293"]
+size = Vector2(24, 293)
+
+[sub_resource type="RectangleShape2D" id="Box24x214"]
+size = Vector2(24, 214)
+
+[sub_resource type="RectangleShape2D" id="Box24x150"]
+size = Vector2(24, 150)
+
+[sub_resource type="RectangleShape2D" id="Box24x70"]
+size = Vector2(24, 70)
+
+[sub_resource type="RectangleShape2D" id="Box24x130"]
+size = Vector2(24, 130)
+
+[sub_resource type="RectangleShape2D" id="Box24x250"]
+size = Vector2(24, 250)
+
+[sub_resource type="RectangleShape2D" id="Box24x200"]
+size = Vector2(24, 200)
+
+[sub_resource type="RectangleShape2D" id="Box24x228"]
+size = Vector2(24, 228)
+
+[sub_resource type="RectangleShape2D" id="Box24x86"]
+size = Vector2(24, 86)
+
+[sub_resource type="RectangleShape2D" id="Box191x24"]
+size = Vector2(191, 24)
+
+[sub_resource type="RectangleShape2D" id="Box175x24"]
+size = Vector2(175, 24)
+
+[sub_resource type="RectangleShape2D" id="Box86x24"]
+size = Vector2(86, 24)
+
+[sub_resource type="RectangleShape2D" id="Box88x24"]
+size = Vector2(88, 24)
+
+[sub_resource type="RectangleShape2D" id="Box228x24"]
+size = Vector2(228, 24)
+
+[sub_resource type="RectangleShape2D" id="Box136x24"]
+size = Vector2(136, 24)
+
+[sub_resource type="RectangleShape2D" id="Box92x24"]
+size = Vector2(92, 24)
+
+[sub_resource type="RectangleShape2D" id="Box392x24"]
+size = Vector2(392, 24)
+
+[sub_resource type="RectangleShape2D" id="Box124x24"]
+size = Vector2(124, 24)
+
+[sub_resource type="RectangleShape2D" id="Box101x24"]
+size = Vector2(101, 24)
+
+[sub_resource type="RectangleShape2D" id="Box257x24"]
+size = Vector2(257, 24)
+
+[sub_resource type="RectangleShape2D" id="Box94x24"]
+size = Vector2(94, 24)
+
+[sub_resource type="RectangleShape2D" id="Box226x24"]
+size = Vector2(226, 24)
+
+[sub_resource type="RectangleShape2D" id="Box170x24"]
+size = Vector2(170, 24)
+
+[sub_resource type="RectangleShape2D" id="Box56x24"]
+size = Vector2(56, 24)
+
+[sub_resource type="RectangleShape2D" id="Box24x166"]
+size = Vector2(24, 166)
+
+[sub_resource type="RectangleShape2D" id="Box24x182"]
+size = Vector2(24, 182)
+
+[sub_resource type="RectangleShape2D" id="Box24x184"]
+size = Vector2(24, 184)
+
+[sub_resource type="RectangleShape2D" id="Box24x170"]
+size = Vector2(24, 170)
+
+[sub_resource type="RectangleShape2D" id="Box166x24"]
+size = Vector2(166, 24)
+
+[sub_resource type="RectangleShape2D" id="Box108x36"]
+size = Vector2(108, 36)
+
+[sub_resource type="RectangleShape2D" id="Box110x35"]
+size = Vector2(110, 35)
+
+[sub_resource type="RectangleShape2D" id="Box126x40"]
+size = Vector2(126, 40)
+
+[sub_resource type="RectangleShape2D" id="Box230x54"]
+size = Vector2(230, 54)
+
+[sub_resource type="RectangleShape2D" id="Box38x96"]
+size = Vector2(38, 96)
+
+[sub_resource type="RectangleShape2D" id="Box91x36"]
+size = Vector2(91, 36)
+
+[sub_resource type="RectangleShape2D" id="Box157x44"]
+size = Vector2(157, 44)
+
+[sub_resource type="RectangleShape2D" id="Box72x42"]
+size = Vector2(72, 42)
+
+[sub_resource type="RectangleShape2D" id="Box61x44"]
+size = Vector2(61, 44)
+
+[sub_resource type="RectangleShape2D" id="Box36x119"]
+size = Vector2(36, 119)
+
+[sub_resource type="RectangleShape2D" id="Box152x42"]
+size = Vector2(152, 42)
+
+[sub_resource type="RectangleShape2D" id="Box142x42"]
+size = Vector2(142, 42)
+
+[sub_resource type="RectangleShape2D" id="Box76x45"]
+size = Vector2(76, 45)
+
+[sub_resource type="RectangleShape2D" id="Box68x46"]
+size = Vector2(68, 46)
+
+[sub_resource type="RectangleShape2D" id="Box145x42"]
+size = Vector2(145, 42)
+
+[sub_resource type="RectangleShape2D" id="Box68x43"]
+size = Vector2(68, 43)
+
+[sub_resource type="RectangleShape2D" id="Box151x27"]
+size = Vector2(151, 27)
+
+[sub_resource type="RectangleShape2D" id="Box166x61"]
+size = Vector2(166, 61)
+
+[sub_resource type="RectangleShape2D" id="Box96x56"]
+size = Vector2(96, 56)
+
+[sub_resource type="RectangleShape2D" id="Box42x70"]
+size = Vector2(42, 70)
+
+[sub_resource type="RectangleShape2D" id="Box107x39"]
+size = Vector2(107, 39)
+
+[sub_resource type="RectangleShape2D" id="Box35x65"]
+size = Vector2(35, 65)
+
+[sub_resource type="RectangleShape2D" id="Box104x38"]
+size = Vector2(104, 38)
+
+[sub_resource type="RectangleShape2D" id="Box161x23"]
+size = Vector2(161, 23)
+
+[sub_resource type="RectangleShape2D" id="Box183x43"]
+size = Vector2(183, 43)
+
+[sub_resource type="RectangleShape2D" id="Box118x36"]
+size = Vector2(118, 36)
+
+[sub_resource type="RectangleShape2D" id="Box147x48"]
+size = Vector2(147, 48)
+
+[sub_resource type="RectangleShape2D" id="Box147x44"]
+size = Vector2(147, 44)
+
+[sub_resource type="RectangleShape2D" id="Box152x44"]
+size = Vector2(152, 44)
+
+[sub_resource type="RectangleShape2D" id="Box83x49"]
+size = Vector2(83, 49)
+
+[sub_resource type="RectangleShape2D" id="Box85x49"]
+size = Vector2(85, 49)
+
+[sub_resource type="RectangleShape2D" id="Box172x49"]
+size = Vector2(172, 49)
+
+[sub_resource type="RectangleShape2D" id="Box74x45"]
+size = Vector2(74, 45)
+
+[sub_resource type="RectangleShape2D" id="Box133x44"]
+size = Vector2(133, 44)
+
+[sub_resource type="RectangleShape2D" id="Box116x43"]
+size = Vector2(116, 43)
+
+[sub_resource type="RectangleShape2D" id="Box130x45"]
+size = Vector2(130, 45)
+
+[sub_resource type="RectangleShape2D" id="Box123x46"]
+size = Vector2(123, 46)
+
+[sub_resource type="RectangleShape2D" id="Box80x54"]
+size = Vector2(80, 54)
+
+[sub_resource type="RectangleShape2D" id="Box151x46"]
+size = Vector2(151, 46)
+
+[sub_resource type="RectangleShape2D" id="Box146x38"]
+size = Vector2(146, 38)
+
+[sub_resource type="RectangleShape2D" id="Box36x116"]
+size = Vector2(36, 116)
+
+[node name="ClubContour" type="Node2D"]
+script = ExtResource("Club")
+
+[node name="Floor" type="Node2D" parent="."]
+z_index = -1
+script = ExtResource("Floor")
+
+[node name="Walls" type="Node2D" parent="."]
+
+[node name="North" type="StaticBody2D" parent="Walls"]
+position = Vector2(0, -732)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/North"]
+shape = SubResource("Box2400x24")
+
+[node name="South" type="StaticBody2D" parent="Walls"]
+position = Vector2(0, 732)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/South"]
+shape = SubResource("Box2400x24")
+
+[node name="West" type="StaticBody2D" parent="Walls"]
+position = Vector2(-1188, 0)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/West"]
+shape = SubResource("Box24x1440")
+
+[node name="East" type="StaticBody2D" parent="Walls"]
+position = Vector2(1188, 0)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/East"]
+shape = SubResource("Box24x1440")
+
+[node name="WestSpine1" type="StaticBody2D" parent="Walls"]
+position = Vector2(-444, -637.5)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/WestSpine1"]
+shape = SubResource("Box24x165")
+
+[node name="WestSpine2" type="StaticBody2D" parent="Walls"]
+position = Vector2(-444, -272.5)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/WestSpine2"]
+shape = SubResource("Box24x293")
+
+[node name="WestSpine3" type="StaticBody2D" parent="Walls"]
+position = Vector2(-444, 117)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/WestSpine3"]
+shape = SubResource("Box24x214")
+
+[node name="WestSpine4" type="StaticBody2D" parent="Walls"]
+position = Vector2(-444, 435)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/WestSpine4"]
+shape = SubResource("Box24x150")
+
+[node name="WestSpine5" type="StaticBody2D" parent="Walls"]
+position = Vector2(-444, 685)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/WestSpine5"]
+shape = SubResource("Box24x70")
+
+[node name="EastSpine1" type="StaticBody2D" parent="Walls"]
+position = Vector2(444, -655)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/EastSpine1"]
+shape = SubResource("Box24x130")
+
+[node name="EastSpine2" type="StaticBody2D" parent="Walls"]
+position = Vector2(444, -327)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/EastSpine2"]
+shape = SubResource("Box24x250")
+
+[node name="EastSpine3" type="StaticBody2D" parent="Walls"]
+position = Vector2(444, 34)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/EastSpine3"]
+shape = SubResource("Box24x200")
+
+[node name="EastSpine4" type="StaticBody2D" parent="Walls"]
+position = Vector2(444, 384)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/EastSpine4"]
+shape = SubResource("Box24x228")
+
+[node name="EastSpine5" type="StaticBody2D" parent="Walls"]
+position = Vector2(444, 677)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/EastSpine5"]
+shape = SubResource("Box24x86")
+
+[node name="LoungePartition1" type="StaticBody2D" parent="Walls"]
+position = Vector2(-1080.5, -160)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/LoungePartition1"]
+shape = SubResource("Box191x24")
+
+[node name="LoungePartition2" type="StaticBody2D" parent="Walls"]
+position = Vector2(-757.5, -160)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/LoungePartition2"]
+shape = SubResource("Box175x24")
+
+[node name="LoungePartition3" type="StaticBody2D" parent="Walls"]
+position = Vector2(-487, -160)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/LoungePartition3"]
+shape = SubResource("Box86x24")
+
+[node name="BarPartition1" type="StaticBody2D" parent="Walls"]
+position = Vector2(-1132, 420)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/BarPartition1"]
+shape = SubResource("Box88x24")
+
+[node name="BarPartition2" type="StaticBody2D" parent="Walls"]
+position = Vector2(-834, 420)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/BarPartition2"]
+shape = SubResource("Box228x24")
+
+[node name="BarPartition3" type="StaticBody2D" parent="Walls"]
+position = Vector2(-512, 420)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/BarPartition3"]
+shape = SubResource("Box136x24")
+
+[node name="DancePartition1" type="StaticBody2D" parent="Walls"]
+position = Vector2(-398, 458)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/DancePartition1"]
+shape = SubResource("Box92x24")
+
+[node name="DancePartition2" type="StaticBody2D" parent="Walls"]
+position = Vector2(-16, 458)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/DancePartition2"]
+shape = SubResource("Box392x24")
+
+[node name="DancePartition3" type="StaticBody2D" parent="Walls"]
+position = Vector2(382, 458)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/DancePartition3"]
+shape = SubResource("Box124x24")
+
+[node name="VipPartition1" type="StaticBody2D" parent="Walls"]
+position = Vector2(494.5, -40)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/VipPartition1"]
+shape = SubResource("Box101x24")
+
+[node name="VipPartition2" type="StaticBody2D" parent="Walls"]
+position = Vector2(813.5, -40)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/VipPartition2"]
+shape = SubResource("Box257x24")
+
+[node name="VipPartition3" type="StaticBody2D" parent="Walls"]
+position = Vector2(1129, -40)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/VipPartition3"]
+shape = SubResource("Box94x24")
+
+[node name="ServicePartition1" type="StaticBody2D" parent="Walls"]
+position = Vector2(557, 388)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/ServicePartition1"]
+shape = SubResource("Box226x24")
+
+[node name="ServicePartition2" type="StaticBody2D" parent="Walls"]
+position = Vector2(895, 388)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/ServicePartition2"]
+shape = SubResource("Box170x24")
+
+[node name="ServicePartition3" type="StaticBody2D" parent="Walls"]
+position = Vector2(1148, 388)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/ServicePartition3"]
+shape = SubResource("Box56x24")
+
+[node name="LoungeScreen" type="StaticBody2D" parent="Walls"]
+position = Vector2(-816, -556)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/LoungeScreen"]
+shape = SubResource("Box24x166")
+
+[node name="StageScreen" type="StaticBody2D" parent="Walls"]
+position = Vector2(-306, -390)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/StageScreen"]
+shape = SubResource("Box24x182")
+
+[node name="StageScreenEast" type="StaticBody2D" parent="Walls"]
+position = Vector2(306, -558)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/StageScreenEast"]
+shape = SubResource("Box24x150")
+
+[node name="VipScreen" type="StaticBody2D" parent="Walls"]
+position = Vector2(825, -584)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/VipScreen"]
+shape = SubResource("Box24x184")
+
+[node name="GreenroomScreen" type="StaticBody2D" parent="Walls"]
+position = Vector2(870, 151)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/GreenroomScreen"]
+shape = SubResource("Box24x170")
+
+[node name="LoadingBaffle" type="StaticBody2D" parent="Walls"]
+position = Vector2(891, 547)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/LoadingBaffle"]
+shape = SubResource("Box166x24")
+
+[node name="Cover" type="Node2D" parent="."]
+
+[node name="Reception" type="StaticBody2D" parent="Cover"]
+position = Vector2(-978, 489)
+script = ExtResource("Fixture")
+kind = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/Reception"]
+shape = SubResource("Box108x36")
+
+[node name="CoatBench" type="StaticBody2D" parent="Cover"]
+position = Vector2(-1080, 670)
+script = ExtResource("Fixture")
+kind = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/CoatBench"]
+shape = SubResource("Box110x35")
+
+[node name="LobbySofa" type="StaticBody2D" parent="Cover"]
+position = Vector2(-588, 650)
+script = ExtResource("Fixture")
+kind = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/LobbySofa"]
+shape = SubResource("Box126x40")
+
+[node name="BarCounter" type="StaticBody2D" parent="Cover"]
+position = Vector2(-907, -16)
+script = ExtResource("Fixture")
+kind = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/BarCounter"]
+shape = SubResource("Box230x54")
+
+[node name="CounterReturn" type="StaticBody2D" parent="Cover"]
+position = Vector2(-1006, 49)
+script = ExtResource("Fixture")
+kind = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/CounterReturn"]
+shape = SubResource("Box38x96")
+
+[node name="BarNorthStock" type="StaticBody2D" parent="Cover"]
+position = Vector2(-704, -92)
+script = ExtResource("Fixture")
+kind = 6
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/BarNorthStock"]
+shape = SubResource("Box91x36")
+
+[node name="BarSofa" type="StaticBody2D" parent="Cover"]
+position = Vector2(-604, 324)
+script = ExtResource("Fixture")
+kind = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/BarSofa"]
+shape = SubResource("Box157x44")
+
+[node name="BarTable" type="StaticBody2D" parent="Cover"]
+position = Vector2(-601, 252)
+script = ExtResource("Fixture")
+kind = 3
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/BarTable"]
+shape = SubResource("Box72x42")
+
+[node name="HighTable" type="StaticBody2D" parent="Cover"]
+position = Vector2(-1020, 246)
+script = ExtResource("Fixture")
+kind = 3
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/HighTable"]
+shape = SubResource("Box61x44")
+
+[node name="BarIsland" type="StaticBody2D" parent="Cover"]
+position = Vector2(-794, 211)
+script = ExtResource("Fixture")
+kind = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/BarIsland"]
+shape = SubResource("Box36x119")
+
+[node name="LoungeSofaWest" type="StaticBody2D" parent="Cover"]
+position = Vector2(-993, -644)
+script = ExtResource("Fixture")
+kind = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/LoungeSofaWest"]
+shape = SubResource("Box152x42")
+
+[node name="LoungeSofaEast" type="StaticBody2D" parent="Cover"]
+position = Vector2(-623, -638)
+script = ExtResource("Fixture")
+kind = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/LoungeSofaEast"]
+shape = SubResource("Box142x42")
+
+[node name="LoungeTableWest" type="StaticBody2D" parent="Cover"]
+position = Vector2(-993, -536)
+script = ExtResource("Fixture")
+kind = 3
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/LoungeTableWest"]
+shape = SubResource("Box76x45")
+
+[node name="LoungeTableEast" type="StaticBody2D" parent="Cover"]
+position = Vector2(-632, -503)
+script = ExtResource("Fixture")
+kind = 3
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/LoungeTableEast"]
+shape = SubResource("Box68x46")
+
+[node name="LoungeBench" type="StaticBody2D" parent="Cover"]
+position = Vector2(-1065, -264)
+script = ExtResource("Fixture")
+kind = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/LoungeBench"]
+shape = SubResource("Box145x42")
+
+[node name="LoungeTableSouth" type="StaticBody2D" parent="Cover"]
+position = Vector2(-949, -320)
+script = ExtResource("Fixture")
+kind = 3
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/LoungeTableSouth"]
+shape = SubResource("Box68x43")
+
+[node name="LoungeDivider" type="StaticBody2D" parent="Cover"]
+position = Vector2(-697, -317)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/LoungeDivider"]
+shape = SubResource("Box151x27")
+
+[node name="MainDeck" type="StaticBody2D" parent="Cover"]
+position = Vector2(0, -565)
+script = ExtResource("Fixture")
+kind = 4
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/MainDeck"]
+shape = SubResource("Box166x61")
+
+[node name="SideDeck" type="StaticBody2D" parent="Cover"]
+position = Vector2(-190, -533)
+script = ExtResource("Fixture")
+kind = 4
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/SideDeck"]
+shape = SubResource("Box96x56")
+
+[node name="SpeakerA" type="StaticBody2D" parent="Cover"]
+position = Vector2(-229, -472)
+script = ExtResource("Fixture")
+kind = 5
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/SpeakerA"]
+shape = SubResource("Box42x70")
+
+[node name="SpeakerB" type="StaticBody2D" parent="Cover"]
+position = Vector2(225, -472)
+script = ExtResource("Fixture")
+kind = 5
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/SpeakerB"]
+shape = SubResource("Box42x70")
+
+[node name="StageRack" type="StaticBody2D" parent="Cover"]
+position = Vector2(137, -615)
+script = ExtResource("Fixture")
+kind = 6
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/StageRack"]
+shape = SubResource("Box107x39")
+
+[node name="FloorPillarA" type="StaticBody2D" parent="Cover"]
+position = Vector2(-160, -11)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/FloorPillarA"]
+shape = SubResource("Box35x65")
+
+[node name="FloorPillarB" type="StaticBody2D" parent="Cover"]
+position = Vector2(152, 195)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/FloorPillarB"]
+shape = SubResource("Box35x65")
+
+[node name="DanceBooth" type="StaticBody2D" parent="Cover"]
+position = Vector2(300, 363)
+script = ExtResource("Fixture")
+kind = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/DanceBooth"]
+shape = SubResource("Box104x38")
+
+[node name="DanceRail" type="StaticBody2D" parent="Cover"]
+position = Vector2(-333, 95)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/DanceRail"]
+shape = SubResource("Box24x165")
+
+[node name="EastDanceRail" type="StaticBody2D" parent="Cover"]
+position = Vector2(330, -233)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/EastDanceRail"]
+shape = SubResource("Box161x23")
+
+[node name="ServiceRacks" type="StaticBody2D" parent="Cover"]
+position = Vector2(-93, 650)
+script = ExtResource("Fixture")
+kind = 6
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/ServiceRacks"]
+shape = SubResource("Box183x43")
+
+[node name="CrewEntry" type="StaticBody2D" parent="Cover"]
+position = Vector2(-243, 546)
+script = ExtResource("Fixture")
+kind = 6
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/CrewEntry"]
+shape = SubResource("Box118x36")
+
+[node name="ServiceBench" type="StaticBody2D" parent="Cover"]
+position = Vector2(320, 645)
+script = ExtResource("Fixture")
+kind = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/ServiceBench"]
+shape = SubResource("Box147x48")
+
+[node name="VipSofaA" type="StaticBody2D" parent="Cover"]
+position = Vector2(599, -648)
+script = ExtResource("Fixture")
+kind = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/VipSofaA"]
+shape = SubResource("Box147x44")
+
+[node name="VipSofaB" type="StaticBody2D" parent="Cover"]
+position = Vector2(1010, -638)
+script = ExtResource("Fixture")
+kind = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/VipSofaB"]
+shape = SubResource("Box152x44")
+
+[node name="VipTableA" type="StaticBody2D" parent="Cover"]
+position = Vector2(624, -545)
+script = ExtResource("Fixture")
+kind = 3
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/VipTableA"]
+shape = SubResource("Box83x49")
+
+[node name="VipTableB" type="StaticBody2D" parent="Cover"]
+position = Vector2(1007, -533)
+script = ExtResource("Fixture")
+kind = 3
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/VipTableB"]
+shape = SubResource("Box85x49")
+
+[node name="VipBar" type="StaticBody2D" parent="Cover"]
+position = Vector2(1053, -240)
+script = ExtResource("Fixture")
+kind = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/VipBar"]
+shape = SubResource("Box172x49")
+
+[node name="VipSideTable" type="StaticBody2D" parent="Cover"]
+position = Vector2(622, -207)
+script = ExtResource("Fixture")
+kind = 3
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/VipSideTable"]
+shape = SubResource("Box74x45")
+
+[node name="VipSofaSouth" type="StaticBody2D" parent="Cover"]
+position = Vector2(783, -194)
+script = ExtResource("Fixture")
+kind = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/VipSofaSouth"]
+shape = SubResource("Box133x44")
+
+[node name="GreenroomBench" type="StaticBody2D" parent="Cover"]
+position = Vector2(576, 260)
+script = ExtResource("Fixture")
+kind = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/GreenroomBench"]
+shape = SubResource("Box116x43")
+
+[node name="MakeupCounter" type="StaticBody2D" parent="Cover"]
+position = Vector2(999, 40)
+script = ExtResource("Fixture")
+kind = 6
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/MakeupCounter"]
+shape = SubResource("Box130x45")
+
+[node name="RoadCases" type="StaticBody2D" parent="Cover"]
+position = Vector2(700, 196)
+script = ExtResource("Fixture")
+kind = 6
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/RoadCases"]
+shape = SubResource("Box123x46")
+
+[node name="GreenroomTable" type="StaticBody2D" parent="Cover"]
+position = Vector2(988, 256)
+script = ExtResource("Fixture")
+kind = 3
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/GreenroomTable"]
+shape = SubResource("Box80x54")
+
+[node name="LoadingCases" type="StaticBody2D" parent="Cover"]
+position = Vector2(643, 536)
+script = ExtResource("Fixture")
+kind = 6
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/LoadingCases"]
+shape = SubResource("Box151x46")
+
+[node name="LoadingRack" type="StaticBody2D" parent="Cover"]
+position = Vector2(725, 661)
+script = ExtResource("Fixture")
+kind = 6
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/LoadingRack"]
+shape = SubResource("Box146x38")
+
+[node name="DoorCabinet" type="StaticBody2D" parent="Cover"]
+position = Vector2(1150, 486)
+script = ExtResource("Fixture")
+kind = 6
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/DoorCabinet"]
+shape = SubResource("Box36x116")
+
+[node name="Guards" type="Node2D" parent="."]
+
+[node name="BarKnife" parent="Guards" instance=ExtResource("Guard")]
+position = Vector2(-871, 243)
+route = PackedVector2Array(-869, 299, -748, 336, -744, 252, -863, 164)
+
+[node name="BarMicro" parent="Guards" instance=ExtResource("Guard")]
+position = Vector2(-660, 10)
+route = PackedVector2Array(-611, 17, -524, 71, -577, 150, -669, 101)
+weapon = 4
+outfit = 2
+
+[node name="BarPistol" parent="Guards" instance=ExtResource("Guard")]
+position = Vector2(-1080, 96)
+route = PackedVector2Array(-1087, 141, -1114, 284, -1069, 340, -1064, 129)
+weapon = 2
+outfit = 2
+
+[node name="LoungeShotgun" parent="Guards" instance=ExtResource("Guard")]
+position = Vector2(-580, -474)
+route = PackedVector2Array(-547, -417, -529, -357, -560, -244, -581, -416)
+weapon = 5
+outfit = 2
+
+[node name="LoungeKnife" parent="Guards" instance=ExtResource("Guard")]
+position = Vector2(-963, -443)
+route = PackedVector2Array(-1070, -459, -1071, -365, -1150, -224, -1012, -223)
+
+[node name="LoungeMicro" parent="Guards" instance=ExtResource("Guard")]
+position = Vector2(-757, -424)
+route = PackedVector2Array(-735, -499, -753, -588, -730, -392, -765, -247)
+weapon = 4
+outfit = 2
+
+[node name="StageMicro" parent="Guards" instance=ExtResource("Guard")]
+position = Vector2(71, -355)
+route = PackedVector2Array(132, -375, 195, -319, 230, -263, 106, -270)
+weapon = 4
+outfit = 2
+
+[node name="DeckPistol" parent="Guards" instance=ExtResource("Guard")]
+position = Vector2(-139, -398)
+route = PackedVector2Array(-75, -375, -61, -293, -175, -261, -245, -346)
+weapon = 2
+outfit = 2
+
+[node name="DanceKnife" parent="Guards" instance=ExtResource("Guard")]
+position = Vector2(-72, 91)
+route = PackedVector2Array(-122, 152, -93, 240, -34, 335, 48, 232)
+
+[node name="DanceShotgun" parent="Guards" instance=ExtResource("Guard")]
+position = Vector2(225, 271)
+route = PackedVector2Array(263, 209, 248, 123, 207, 16, 272, 75)
+weapon = 5
+outfit = 2
+
+[node name="RailKnife" parent="Guards" instance=ExtResource("Guard")]
+position = Vector2(-267, 278)
+route = PackedVector2Array(-280, 211, -277, 119, -214, 82, -206, 257)
+
+[node name="ServiceMicro" parent="Guards" instance=ExtResource("Guard")]
+position = Vector2(159, 581)
+route = PackedVector2Array(184, 529, 368, 538, 374, 594, 142, 608)
+weapon = 4
+outfit = 2
+
+[node name="VipShotgun" parent="Guards" instance=ExtResource("Guard")]
+position = Vector2(681, -474)
+route = PackedVector2Array(698, -413, 744, -305, 680, -252, 695, -411)
+weapon = 5
+outfit = 2
+
+[node name="VipMicro" parent="Guards" instance=ExtResource("Guard")]
+position = Vector2(930, -431)
+route = PackedVector2Array(1010, -410, 1113, -341, 1113, -159, 975, -347)
+weapon = 4
+outfit = 2
+
+[node name="VipKnife" parent="Guards" instance=ExtResource("Guard")]
+position = Vector2(731, -112)
+route = PackedVector2Array(677, -134, 608, -133, 561, -164, 676, -175)
+
+[node name="GreenroomPistol" parent="Guards" instance=ExtResource("Guard")]
+position = Vector2(557, 111)
+route = PackedVector2Array(583, 153, 557, 195, 581, 313, 600, 101)
+weapon = 2
+outfit = 2
+
+[node name="BehindStageMicro" parent="Guards" instance=ExtResource("Guard")]
+position = Vector2(1003, 152)
+route = PackedVector2Array(1042, 131, 1109, 173, 1109, 337, 1026, 176)
+weapon = 4
+outfit = 2
+
+[node name="LoadingShotgun" parent="Guards" instance=ExtResource("Guard")]
+position = Vector2(760, 599)
+route = PackedVector2Array(806, 611, 896, 630, 984, 623, 790, 581)
+weapon = 5
+outfit = 2
+
+[node name="LoadingKnife" parent="Guards" instance=ExtResource("Guard")]
+position = Vector2(948, 481)
+route = PackedVector2Array(1008, 467, 1073, 454, 1050, 558, 975, 495)
+
+[node name="Pickups" type="Node2D" parent="."]
+z_index = 1
+
+[node name="Player" parent="." instance=ExtResource("Player")]
+position = Vector2(-1050, 612)
+
+[node name="HUD" parent="." instance=ExtResource("HUD")]

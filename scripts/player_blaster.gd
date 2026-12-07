@@ -1,13 +1,17 @@
 extends Node2D
 
+signal shot_fired(origin: Vector2, hearing_radius: float)
+
 const Item = preload("res://scripts/ground_pickup.gd")
-const Art = preload("res://scripts/weapon_art.gd")
 const Outfit = preload("res://scripts/runner_sprites.gd")
 const Sound = preload("res://scripts/warehouse_sound.gd")
-const CAPACITY := 6
+const CAPACITY := Item.PISTOL_CAPACITY
 const STARTING_RESERVE := 12
 const RELOAD_TIME := 0.72
 const SHOT_RANGE := 650.0
+const PISTOL_HEARING_RADIUS := 420.0
+const MICRO_SMG_HEARING_RADIUS := 370.0
+const SHOTGUN_HEARING_RADIUS := 510.0
 const KNIFE_RANGE := 55.0
 const PICKUP_RANGE := 52.0
 const RECOIL_TIME := 0.19
@@ -29,6 +33,7 @@ var aimed_body: Object
 var aim_direction := Vector2.RIGHT
 var crosshair := Vector2.ZERO
 var attack_requested := false
+var automatic_fire := false
 var reload_requested := false
 var drop_requested := false
 var pickup_requested := false
@@ -37,6 +42,7 @@ var trace_left := 0.0
 var trace_from := Vector2.ZERO
 var trace_to := Vector2.ZERO
 var trace_hit := false
+var side_traces := PackedVector2Array()
 var slash_left := 0.0
 var slash_angle := 0.0
 var empty_flash := 0.0
@@ -50,18 +56,16 @@ func _ready() -> void:
 	weapon_layer.draw.connect(_draw_held_weapon)
 
 func visual_stance() -> Outfit.Stance:
-	match weapon:
-		Item.Kind.PISTOL: return Outfit.Stance.PISTOL
-		Item.Kind.KNIFE: return Outfit.Stance.KNIFE
-	return Outfit.Stance.IDLE
+	return Item.stance_for(weapon)
 
 func reset_loadout(loadout: Item.Kind) -> void:
 	weapon = loadout
-	rounds = CAPACITY if loadout == Item.Kind.PISTOL else 0
-	reserve = STARTING_RESERVE if loadout == Item.Kind.PISTOL else 0
+	rounds = Item.capacity_for(loadout)
+	reserve = STARTING_RESERVE if loadout == Item.Kind.PISTOL else rounds
 	reload_left = 0.0
 	cooldown = 0.0
 	trace_left = 0.0
+	automatic_fire = false
 	slash_left = 0.0
 	empty_flash = 0.0
 	clear_requests()
@@ -98,9 +102,11 @@ func nearby_item() -> Item:
 	return nearest
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-		attack_requested = true
-		get_viewport().set_input_as_handled()
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		automatic_fire = event.pressed and weapon == Item.Kind.MICRO_SMG
+		if event.pressed:
+			attack_requested = true
+			get_viewport().set_input_as_handled()
 	elif event is InputEventKey and event.pressed and not event.echo:
 		match event.physical_keycode:
 			KEY_R: reload_requested = true
@@ -108,6 +114,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_E: pickup_requested = true
 			_: return
 		get_viewport().set_input_as_handled()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PAUSED:
+		automatic_fire = false
 
 func _physics_process(delta: float) -> void:
 	cooldown = maxf(0.0, cooldown - delta)
@@ -120,27 +130,26 @@ func _physics_process(delta: float) -> void:
 	elif pickup_requested:
 		_pick_up()
 
+	var capacity := Item.capacity_for(weapon)
 	if reload_left > 0.0:
 		reload_left = maxf(0.0, reload_left - delta)
 		if reload_left <= 0.0:
-			var loaded := mini(CAPACITY - rounds, reserve)
+			var loaded := mini(capacity - rounds, reserve)
 			rounds += loaded
 			reserve -= loaded
 			Sound.play(self, Sound.Cue.RELOAD_IN)
-	if reload_requested and weapon == Item.Kind.PISTOL and reload_left <= 0.0 and rounds < CAPACITY and reserve > 0:
-		reload_left = RELOAD_TIME
+	if reload_requested and capacity > 0 and reload_left <= 0.0 and rounds < capacity and reserve > 0:
+		reload_left = _reload_duration()
 		Sound.play(self, Sound.Cue.RELOAD_OUT)
 
-	var end := global_position + aim_direction * SHOT_RANGE
+	var end := global_position + aim_direction * _range()
 	var hit := _ray(end, SHOT_MASK)
 	aimed_body = hit.get("collider")
-	if attack_requested and cooldown <= 0.0:
-		match weapon:
-			Item.Kind.PISTOL:
-				if firing_enabled and reload_left <= 0.0:
-					_fire(end, hit)
-			Item.Kind.KNIFE:
-				_swing()
+	if (attack_requested or (automatic_fire and rounds > 0)) and cooldown <= 0.0:
+		if capacity > 0 and firing_enabled and reload_left <= 0.0:
+			_fire(end, hit)
+		elif weapon == Item.Kind.KNIFE:
+			_swing()
 	clear_requests()
 	weapon_layer.queue_redraw()
 	queue_redraw()
@@ -152,10 +161,10 @@ func update_aim_preview() -> void:
 	queue_redraw()
 
 func fire_from_respawn() -> bool:
-	if weapon != Item.Kind.PISTOL or not firing_enabled or rounds <= 0 or reload_left > 0.0 or cooldown > 0.0:
+	if not Item.is_firearm(weapon) or not firing_enabled or rounds <= 0 or reload_left > 0.0 or cooldown > 0.0:
 		return false
 	_update_aim()
-	var end := global_position + aim_direction * SHOT_RANGE
+	var end := global_position + aim_direction * _range()
 	var hit := _ray(end, SHOT_MASK)
 	aimed_body = hit.get("collider")
 	_fire(end, hit)
@@ -172,24 +181,55 @@ func _ray(end: Vector2, mask: int) -> Dictionary:
 	var ray := PhysicsRayQueryParameters2D.create(global_position, end, mask, [player.get_rid()])
 	return get_world_2d().direct_space_state.intersect_ray(ray)
 
+func _range() -> float:
+	match weapon:
+		Item.Kind.MICRO_SMG: return 484.0
+		Item.Kind.SHOTGUN: return 315.0
+	return SHOT_RANGE
+
+func _reload_duration() -> float:
+	match weapon:
+		Item.Kind.MICRO_SMG: return 1.0
+		Item.Kind.SHOTGUN: return 1.2
+	return RELOAD_TIME
+
 func _fire(end: Vector2, hit: Dictionary) -> void:
 	cooldown = RECOIL_TIME
+	match weapon:
+		Item.Kind.MICRO_SMG: cooldown = 0.09
+		Item.Kind.SHOTGUN: cooldown = 0.64
 	if rounds <= 0:
 		empty_flash = 0.33
 		Sound.play(self, Sound.Cue.EMPTY)
 		return
 	rounds -= 1
-	Sound.play(self, Sound.Cue.PISTOL)
+	Sound.play(self, Item.fire_cue(weapon))
 	trace_left = TRACE_TIME
 	trace_to = hit.get("position", end)
 	var visual_direction := Outfit.snap_direction(aim_direction)
-	var visual_muzzle := (Outfit.weapon_offset(visual_direction) + Art.HELD_PISTOL_MUZZLE.rotated(visual_direction.angle())) * Outfit.DISPLAY_SCALE
+	var visual_muzzle := (Outfit.weapon_offset(visual_direction) + Item.muzzle(weapon).rotated(visual_direction.angle())) * Outfit.DISPLAY_SCALE
 	trace_from = global_position + visual_muzzle if global_position.distance_to(trace_to) > visual_muzzle.length() else trace_to
 	trace_hit = not hit.is_empty()
 	if aimed_body != null and aimed_body.has_method("receive_shot"):
 		aimed_body.call("receive_shot")
 	elif trace_hit:
 		Sound.play(self, Sound.Cue.RICOCHET, trace_to - global_position)
+	side_traces.clear()
+	if weapon == Item.Kind.SHOTGUN:
+		for angle in Item.SHOTGUN_SIDE_RAYS:
+			var pellet_end := global_position + aim_direction.rotated(angle) * _range()
+			var pellet := _ray(pellet_end, SHOT_MASK)
+			var body: Object = pellet.get("collider")
+			if body != null and body != aimed_body and body.has_method("receive_shot"):
+				body.call("receive_shot")
+			side_traces.append(pellet.get("position", pellet_end))
+	shot_fired.emit(global_position, _hearing_radius())
+
+func _hearing_radius() -> float:
+	match weapon:
+		Item.Kind.MICRO_SMG: return MICRO_SMG_HEARING_RADIUS
+		Item.Kind.SHOTGUN: return SHOTGUN_HEARING_RADIUS
+	return PISTOL_HEARING_RADIUS
 
 func _swing() -> void:
 	cooldown = 0.31
@@ -211,6 +251,7 @@ func _drop_weapon() -> void:
 		spot = global_position + aim_direction * maxf(0.0, global_position.distance_to(hit_pos) - 10.0)
 	spawn_item(weapon, spot, rounds, reserve, true)
 	weapon = Item.Kind.UNARMED
+	automatic_fire = false
 	rounds = 0
 	reserve = 0
 	reload_left = 0.0
@@ -220,7 +261,7 @@ func _pick_up() -> void:
 	if item == null:
 		return
 	if item.kind == Item.Kind.AMMO:
-		if weapon == Item.Kind.PISTOL:
+		if Item.is_firearm(weapon):
 			reserve += item.reserve
 			Sound.play(self, Sound.Cue.PICKUP)
 			item.queue_free()
@@ -241,18 +282,18 @@ func _draw_held_weapon() -> void:
 	var angle := direction.angle()
 	var grip := Outfit.weapon_grip(stance)
 	var anchor := Outfit.weapon_offset(direction) + grip.rotated(angle)
-	var pistol := stance == Outfit.Stance.PISTOL
+	var firearm := Item.is_firearm(weapon)
 	var tilt := 0.0
-	if pistol and reload_left > 0.0:
-		tilt = sin((reload_left / RELOAD_TIME) * PI) * 0.40
-	elif pistol and trace_left > 0.0:
+	if firearm and reload_left > 0.0:
+		tilt = sin((reload_left / _reload_duration()) * PI) * 0.40
+	elif firearm and trace_left > 0.0:
 		tilt = -0.16 * trace_left / TRACE_TIME
 	elif slash_left > 0.0:
 		tilt = lerpf(0.62, -0.58, slash_left / 0.15)
 
-	var sprite := Art.held_pistol() if pistol else Art.knife()
-	var dimensions := Vector2(sprite.get_size()) * (1.0 if pistol else Art.HELD_KNIFE_SCALE)
-	var origin := Art.HELD_PISTOL_ORIGIN if pistol else Vector2(10.7, -4.8)
+	var sprite := Item.held_texture(weapon)
+	var dimensions := Vector2(sprite.get_size()) * Item.held_scale(weapon)
+	var origin := Item.held_origin(weapon)
 	weapon_layer.draw_set_transform(anchor, angle + tilt)
 	weapon_layer.draw_texture_rect(sprite, Rect2(origin - grip, dimensions), false)
 
@@ -261,7 +302,7 @@ func _draw() -> void:
 	var color := MINT
 	if empty_flash > 0.0:
 		color = Color("#ff927c")
-	elif weapon == Item.Kind.PISTOL and aimed_body != null and aimed_body.has_method("receive_shot"):
+	elif Item.is_firearm(weapon) and aimed_body != null and aimed_body.has_method("receive_shot"):
 		color = AMBER
 	for direction in [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]:
 		draw_line(center + direction * 5.0, center + direction * 12.0, Color("#2a2036"), 4.0)
@@ -273,6 +314,8 @@ func _draw() -> void:
 		return
 	var opacity := trace_left / TRACE_TIME
 	draw_line(to_local(trace_from), to_local(trace_to), Color(AMBER, opacity), 2.0, true)
+	for endpoint in side_traces:
+		draw_line(to_local(trace_from), to_local(endpoint), Color(AMBER, opacity * 0.58), 1.5, true)
 	draw_circle(to_local(trace_from), 5.0 * opacity, Color("#fff3bc"), true, -1.0, true)
 	if trace_hit:
 		draw_arc(to_local(trace_to), 4.0 + (1.0 - opacity) * 10.0, 0.0, TAU, 18, Color(AMBER, opacity), 2.0, true)

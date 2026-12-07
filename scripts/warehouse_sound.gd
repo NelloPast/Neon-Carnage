@@ -2,7 +2,7 @@ extends RefCounted
 
 enum Cue {
 	PISTOL, GUARD_PISTOL, EMPTY, RELOAD_OUT, RELOAD_IN, PICKUP, DROP,
-	KNIFE, FOOTSTEP, TARGET, RICOCHET, FALL, GATE, CAUGHT, COMPLETE,
+	KNIFE, FOOTSTEP, TARGET, RICOCHET, FALL, GATE, CAUGHT, COMPLETE, MICRO_SMG, SHOTGUN,
 }
 
 const STREAMS: Array[AudioStream] = [
@@ -21,10 +21,13 @@ const STREAMS: Array[AudioStream] = [
 	preload("res://assets/audio/gate.wav"),
 	preload("res://assets/audio/caught.wav"),
 	preload("res://assets/audio/complete.wav"),
+	preload("res://assets/audio/micro_smg.wav"),
+	preload("res://assets/audio/shotgun.wav"),
 ]
 const LEVELS_DB: Array[float] = [
 	-5.0, -9.0, -10.0, -9.0, -9.0, -10.0, -13.0,
 	-9.0, -13.0, -10.0, -15.0, -10.0, -8.0, -9.0, -9.0,
+	-8.0, -5.0,
 ]
 
 static func play(source: Node2D, cue: Cue, offset := Vector2.ZERO) -> void:

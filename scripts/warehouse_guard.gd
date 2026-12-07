@@ -5,7 +5,7 @@ signal disabled(guard: CharacterBody2D)
 
 const RunnerArt = preload("res://scripts/runner_art.gd")
 const Sprites = preload("res://scripts/runner_sprites.gd")
-const WeaponArt = preload("res://scripts/weapon_art.gd")
+const Item = preload("res://scripts/ground_pickup.gd")
 const Sound = preload("res://scripts/warehouse_sound.gd")
 
 const PATROL_SPEED := 94.0
@@ -21,10 +21,16 @@ const AIM_LOCK_TIME := 0.24
 const GUN_COOLDOWN := 1.05
 const TRACER_TIME := 0.12
 const FALL_TIME := 0.26
-const GUN_CAPACITY := 6
+const BURST_SHOTS := 3
+const BURST_INTERVAL := 0.095
+const ALERT_SPEED_SCALE := 1.12
+const ALERT_AIM_SCALE := 0.80
+const ALERT_VIEW_SCALE := 1.12
+const SHOT_SEARCH_TIME := 4.5
 
 @export var route: PackedVector2Array
 @export var has_pistol := false
+@export var weapon := Item.Kind.KNIFE
 @export var outfit: Sprites.Outfit = Sprites.Outfit.FLOOR_GUARD
 @onready var body_shape := $CollisionShape2D as CollisionShape2D
 
@@ -33,16 +39,19 @@ var grid: AStarGrid2D
 var is_alert := false
 var disabled_by_hit := false
 var engaged := true
+var aggressive := false
 
 var body_art: RunnerArt
 var stride := 0.0
 var weapon_layer: Node2D
 var shoot_delay := 0.0
+var burst_left := 0
 var windup := 0.0
 var shot_direction := Vector2.RIGHT
 var tracer_left := 0.0
 var tracer_from := Vector2.ZERO
 var tracer_to := Vector2.ZERO
+var side_traces := PackedVector2Array()
 var aim_end := Vector2.ZERO
 var gun_rounds := 0
 var gun_spare := 0
@@ -78,11 +87,22 @@ func setup(target: CharacterBody2D, navigation: AStarGrid2D) -> void:
 	home = global_position
 	reset_guard()
 
+func weapon_kind() -> Item.Kind:
+	return Item.Kind.PISTOL if has_pistol and weapon == Item.Kind.KNIFE else weapon
+
+func investigate_shot(origin: Vector2) -> void:
+	if not engaged or disabled_by_hit:
+		return
+	if search_left <= 0.0 or last_seen.distance_squared_to(origin) >= 24.0 * 24.0:
+		repath_left = 0.0
+	last_seen = origin
+	search_left = SHOT_SEARCH_TIME
+
 func reset_guard() -> void:
 	disabled_by_hit = false
 	fall_time = 0.0
-	gun_rounds = GUN_CAPACITY if has_pistol else 0
-	gun_spare = GUN_CAPACITY if has_pistol else 0
+	gun_rounds = Item.capacity_for(weapon_kind())
+	gun_spare = gun_rounds
 	set_process(false)
 	if body_art != null:
 		body_art.set_fall(Vector2.ZERO, 0.0)
@@ -98,6 +118,7 @@ func reset_guard() -> void:
 	next_step = 0
 	is_alert = false
 	shoot_delay = 0.0
+	burst_left = 0
 	windup = 0.0
 	tracer_left = 0.0
 	stride = 0.0
@@ -109,17 +130,21 @@ func _physics_process(delta: float) -> void:
 		return
 	tracer_left = maxf(0.0, tracer_left - delta)
 	shoot_delay = maxf(0.0, shoot_delay - delta)
-	if has_pistol and gun_rounds == 0 and gun_spare > 0 and shoot_delay <= 0.0:
-		gun_rounds = mini(GUN_CAPACITY, gun_spare)
+	var capacity := Item.capacity_for(weapon_kind())
+	var has_gun := capacity > 0
+	if has_gun and gun_rounds == 0 and gun_spare > 0 and shoot_delay <= 0.0:
+		gun_rounds = mini(capacity, gun_spare)
 		gun_spare -= gun_rounds
 	var distance := global_position.distance_to(player.global_position)
 	var sight_range := NOTICE_RANGE
-	if has_pistol:
+	if has_gun:
 		sight_range = GUN_RANGE
 	elif is_alert:
 		sight_range = KNIFE_TRACK_RANGE
+	if aggressive:
+		sight_range *= ALERT_VIEW_SCALE
 	var sees_player := distance <= sight_range and _clear_view()
-	if (not has_pistol or gun_rounds + gun_spare == 0) and sees_player and distance <= CONTACT_RANGE:
+	if (not has_gun or gun_rounds + gun_spare == 0) and sees_player and distance <= CONTACT_RANGE:
 		caught_player.emit(false)
 		return
 	if sees_player:
@@ -132,7 +157,7 @@ func _physics_process(delta: float) -> void:
 		is_alert = alert_now
 		repath_left = 0.0
 
-	if has_pistol and gun_rounds > 0 and _update_pistol(delta, sees_player):
+	if has_gun and gun_rounds > 0 and _update_gun(delta, sees_player and distance <= _gun_range()):
 		return
 
 	var destination := home
@@ -149,11 +174,13 @@ func _physics_process(delta: float) -> void:
 		_find_path(destination)
 		repath_left = 0.24
 	var direction := _follow_path(destination, sees_player)
-	var chase_speed := CHASE_SPEED if has_pistol else KNIFE_CHASE_SPEED
+	var chase_speed := CHASE_SPEED if has_gun else KNIFE_CHASE_SPEED
 	var speed := chase_speed if is_alert else PATROL_SPEED
+	if aggressive:
+		speed *= ALERT_SPEED_SCALE
 	velocity = velocity.move_toward(direction * speed, delta * 1600.0)
 	move_and_slide()
-	if not has_pistol and sees_player:
+	if not has_gun and sees_player:
 		for hit_index in get_slide_collision_count():
 			if get_slide_collision(hit_index).get_collider() == player:
 				caught_player.emit(false)
@@ -163,52 +190,88 @@ func _physics_process(delta: float) -> void:
 	_sync_art(delta)
 	queue_redraw()
 
-func _update_pistol(delta: float, sees_player: bool) -> bool:
+func _update_gun(delta: float, sees_player: bool) -> bool:
+	if burst_left > 0:
+		if shoot_delay <= 0.0:
+			_fire_gun()
+		queue_redraw()
+		return true
+	var aim_scale := ALERT_AIM_SCALE if aggressive else 1.0
 	if windup <= 0.0:
 		if not sees_player or shoot_delay > 0.0:
 			return false
 		shot_direction = global_position.direction_to(player.global_position)
-		windup = AIM_TIME
-	if windup > AIM_LOCK_TIME and sees_player:
+		match weapon_kind():
+			Item.Kind.MICRO_SMG: windup = 0.49
+			Item.Kind.SHOTGUN: windup = 0.72
+			_: windup = AIM_TIME
+		windup *= aim_scale
+	if windup > AIM_LOCK_TIME * aim_scale and sees_player:
 		shot_direction = global_position.direction_to(player.global_position)
 	heading = shot_direction
 	velocity = Vector2.ZERO
 	move_and_slide()
 	windup = maxf(0.0, windup - delta)
 	if windup <= 0.0:
-		_fire_pistol()
+		if weapon_kind() == Item.Kind.MICRO_SMG:
+			burst_left = mini(BURST_SHOTS, gun_rounds)
+		_fire_gun()
 	else:
-		aim_end = _shot_path().get("position", global_position + shot_direction * GUN_RANGE)
+		aim_end = _shot_path(shot_direction).get("position", global_position + shot_direction * _gun_range())
 	_sync_art(delta)
 	queue_redraw()
 	return true
 
-func _shot_path() -> Dictionary:
-	var end := global_position + shot_direction * GUN_RANGE
+func _gun_range() -> float:
+	match weapon_kind():
+		Item.Kind.MICRO_SMG: return 282.0
+		Item.Kind.SHOTGUN: return 236.0
+	return GUN_RANGE
+
+func _shot_path(direction: Vector2) -> Dictionary:
+	var end := global_position + direction * _gun_range()
 	var query := PhysicsRayQueryParameters2D.create(global_position, end, 1, [get_rid()])
 	return get_world_2d().direct_space_state.intersect_ray(query)
 
-func _fire_pistol() -> void:
+func _fire_gun() -> void:
+	var equipped := weapon_kind()
+	var direction := shot_direction
 	gun_rounds -= 1
-	Sound.play(self, Sound.Cue.GUARD_PISTOL)
+	Sound.play(self, Item.fire_cue(equipped, true))
 	shoot_delay = GUN_COOLDOWN
-	var hit := _shot_path()
-	tracer_to = hit.get("position", global_position + shot_direction * GUN_RANGE)
+	match equipped:
+		Item.Kind.MICRO_SMG:
+			direction = direction.rotated(float(BURST_SHOTS - burst_left - 1) * 0.062)
+			burst_left -= 1
+			shoot_delay = BURST_INTERVAL if burst_left > 0 else 1.18
+		Item.Kind.SHOTGUN:
+			shoot_delay = 1.43
+	var hit := _shot_path(direction)
+	tracer_to = hit.get("position", global_position + direction * _gun_range())
 	var visual_direction := Sprites.snap_direction(shot_direction)
-	var visual_muzzle := Sprites.weapon_offset(visual_direction) + WeaponArt.HELD_PISTOL_MUZZLE.rotated(visual_direction.angle())
+	var visual_muzzle := Sprites.weapon_offset(visual_direction) + Item.muzzle(equipped).rotated(visual_direction.angle())
 	var muzzle := global_position + visual_muzzle * Sprites.DISPLAY_SCALE
 	tracer_from = muzzle if global_position.distance_squared_to(tracer_to) > global_position.distance_squared_to(muzzle) else tracer_to
 	tracer_left = TRACER_TIME
-	if hit.get("collider") == player:
+	side_traces.clear()
+	var caught: bool = hit.get("collider") == player
+	if equipped == Item.Kind.SHOTGUN:
+		for angle in Item.SHOTGUN_SIDE_RAYS:
+			var pellet := direction.rotated(angle)
+			var pellet_hit := _shot_path(pellet)
+			side_traces.append(pellet_hit.get("position", global_position + pellet * _gun_range()))
+			caught = caught or pellet_hit.get("collider") == player
+	if caught:
 		caught_player.emit(true)
 
 func _draw_weapon() -> void:
 	if disabled_by_hit:
 		return
 	var direction := Sprites.snap_direction(heading)
-	var sprite := WeaponArt.held_pistol() if has_pistol else WeaponArt.knife()
-	var origin := WeaponArt.HELD_PISTOL_ORIGIN if has_pistol else Vector2(10.7, -4.8)
-	var size := Vector2(sprite.get_size()) * (1.0 if has_pistol else WeaponArt.HELD_KNIFE_SCALE)
+	var equipped := weapon_kind()
+	var sprite := Item.held_texture(equipped)
+	var origin := Item.held_origin(equipped)
+	var size := Vector2(sprite.get_size()) * Item.held_scale(equipped)
 	weapon_layer.draw_set_transform(Sprites.weapon_offset(direction), direction.angle())
 	weapon_layer.draw_texture_rect(sprite, Rect2(origin, size), false)
 
@@ -252,7 +315,7 @@ func _follow_path(destination: Vector2, sees_player: bool) -> Vector2:
 		var offset := destination - global_position
 		var distance := offset.length()
 		var direct := offset.normalized()
-		if has_pistol:
+		if Item.is_firearm(weapon_kind()):
 			if distance < 47.0:
 				return direct
 		elif _clear_knife_approach(offset):
@@ -269,6 +332,7 @@ func set_engaged(enabled: bool) -> void:
 	engaged = enabled
 	if not enabled:
 		windup = 0.0
+		burst_left = 0
 		tracer_left = 0.0
 	collision_layer = 2 if engaged and not disabled_by_hit else 0
 	set_physics_process(engaged and not disabled_by_hit)
@@ -283,6 +347,7 @@ func receive_shot() -> void:
 		return
 	disabled_by_hit = true
 	windup = 0.0
+	burst_left = 0
 	tracer_left = 0.0
 	is_alert = false
 	velocity = Vector2.ZERO
@@ -328,7 +393,7 @@ func _sync_art(delta: float) -> void:
 	var motion := get_real_velocity() if engaged and not disabled_by_hit else Vector2.ZERO
 	var pace := clampf(motion.length() / CHASE_SPEED, 0.0, 1.0)
 	stride = fposmod(stride + motion.length() * delta * 0.095, TAU)
-	var stance := Sprites.Stance.IDLE if disabled_by_hit else (Sprites.Stance.PISTOL if has_pistol else Sprites.Stance.KNIFE)
+	var stance := Sprites.Stance.IDLE if disabled_by_hit else Item.stance_for(weapon_kind())
 	body_art.set_pose(heading, motion, pace, stride, stance)
 	body_art.set_guard_state(disabled_by_hit, not engaged)
 	if weapon_layer != null:
@@ -343,6 +408,8 @@ func _draw() -> void:
 	if tracer_left > 0.0:
 		var flash := Color(Color("#ffbb82"), tracer_left / TRACER_TIME)
 		draw_line(to_local(tracer_from), to_local(tracer_to), flash, 2.5)
+		for endpoint in side_traces:
+			draw_line(to_local(tracer_from), to_local(endpoint), Color(flash, flash.a * 0.64), 1.5)
 		draw_rect(Rect2(to_local(tracer_from) - Vector2(4, 4), Vector2(8, 8)), flash)
 	if is_alert:
 		draw_rect(Rect2(-5, -35, 10, 16), Color("#352640"))

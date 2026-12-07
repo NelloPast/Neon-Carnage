@@ -46,6 +46,32 @@ const KNIFE: Array[String] = [
 	".........................",
 ]
 
+const MICRO_SMG: Array[String] = [
+	"........................",
+	"...oo............oo.....",
+	"..ooooooooooooooooooo...",
+	".odllsssssssssssssdsoooo",
+	"odssssssdddsdsdssssssdso",
+	"odddssssddsdsdsdddoooooo",
+	".oooooosooooossooo......",
+	"......oddo..osso........",
+	"......oddo..oddo........",
+	"......oddo..oddo........",
+	"......ooo...oddo........",
+	"............oooo........",
+]
+
+const SHOTGUN: Array[String] = [
+	".......................................",
+	".........................ooooooooooooo.",
+	"oooooooooooooooooooooooooolllllllddsso.",
+	"ogghhgggddsssssshhhhggggddssssddddssso.",
+	"oghgggggddssssssgggggghgdsssssssssssso.",
+	"ooggggooodddddddggghgghgdooooooooooooo.",
+	"..oooo..ooooooooooooooooo..............",
+	".......................................",
+]
+
 const PALETTE := {
 	"o": Color("#291e36"),
 	"s": Color("#8a9cae"),
@@ -59,6 +85,8 @@ const PALETTE := {
 static var pistol_sprite: ImageTexture
 static var held_pistol_sprite: ImageTexture
 static var knife_sprite: ImageTexture
+static var micro_smg_sprite: ImageTexture
+static var shotgun_sprite: ImageTexture
 
 static func pistol() -> ImageTexture:
 	if pistol_sprite == null:
@@ -74,6 +102,16 @@ static func knife() -> ImageTexture:
 	if knife_sprite == null:
 		knife_sprite = _make_texture(KNIFE)
 	return knife_sprite
+
+static func micro_smg() -> ImageTexture:
+	if micro_smg_sprite == null:
+		micro_smg_sprite = _make_texture(MICRO_SMG)
+	return micro_smg_sprite
+
+static func shotgun() -> ImageTexture:
+	if shotgun_sprite == null:
+		shotgun_sprite = _make_texture(SHOTGUN)
+	return shotgun_sprite
 
 static func _make_texture(rows: Array[String]) -> ImageTexture:
 	var surface := Image.create_empty(rows[0].length(), rows.size(), false, Image.FORMAT_RGBA8)

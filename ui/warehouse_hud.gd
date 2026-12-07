@@ -5,6 +5,8 @@ signal resume_requested
 signal restart_requested
 signal quit_requested
 signal pause_requested
+signal club_requested
+signal menu_requested
 
 const TitleBackdrop = preload("res://ui/title_backdrop.gd")
 const Item = preload("res://scripts/ground_pickup.gd")
@@ -22,19 +24,17 @@ var overlay := Control.new()
 var title_ui := Control.new()
 var title_start: Button
 var display_font := SystemFont.new()
-var mini_map = MapView.new()
 var large_map = MapView.new()
 var objective: Label
 var equipment: Label
 var ammo: Label
 var equipment_hint: Label
 var pickup_prompt: Label
-var pickup_panel: Panel
+var pickup_panel: PanelContainer
 var respawn_prompt: Control
 var respawn_flash := ColorRect.new()
 var respawn_tween: Tween
 var guard_alert: Label
-var status_heading: Label
 var lesson_hint: Label
 var progress: Label
 var briefing: Label
@@ -42,8 +42,10 @@ var description: Label
 var primary: Button
 var secondary: Button
 var view := "title"
+var level_name := "ПОЛИГОН"
 
-func setup(bounds: Rect2, walls: Array[Rect2], rooms: Array[Rect2]) -> void:
+func setup(bounds: Rect2, walls: Array[Rect2], rooms: Array[Rect2], location := "ПОЛИГОН") -> void:
+	level_name = location
 	display_font.font_names = PackedStringArray(["Consolas", "Cascadia Mono", "Arial"])
 	display_font.font_weight = 650
 	add_child(ui)
@@ -55,51 +57,49 @@ func setup(bounds: Rect2, walls: Array[Rect2], rooms: Array[Rect2]) -> void:
 	_build_title()
 	_build_play_ui()
 	_build_overlay()
-	for map_view in [mini_map, large_map]:
-		map_view.bounds = bounds
-		map_view.walls = walls
-		map_view.rooms = rooms
+	large_map.bounds = bounds
+	large_map.walls = walls
+	large_map.rooms = rooms
 
 func set_station(index: int) -> void:
-	status_heading.text = "УЧЕБНЫЙ ЗАЛ  %02d / 04" % [index + 1]
 	guard_alert.hide()
-	for map_view in [mini_map, large_map]:
-		map_view.active_room = index
-		map_view.queue_redraw()
+	large_map.active_room = index
+	large_map.queue_redraw()
 
 func set_lesson(title: String, hint: String, counter: String) -> void:
 	objective.text = title
 	progress.text = counter
+	progress.visible = not counter.is_empty()
 	lesson_hint.text = hint
+	lesson_hint.visible = not hint.is_empty()
 
 func set_equipment(kind: Item.Kind, loaded: int, spare: int, reload_left: float, nearby: Item) -> void:
-	equipment.text = Item.label_for(kind).to_upper()
-	var has_pistol := kind == Item.Kind.PISTOL
-	ammo.text = "%02d / %02d" % [loaded, spare] if has_pistol else "—"
-	ammo.modulate = PINK if has_pistol and loaded == 0 else PAPER
+	equipment.text = Item.label_for(kind)
+	var has_gun := Item.is_firearm(kind)
+	ammo.text = "%02d / %02d" % [loaded, spare] if has_gun else ""
+	ammo.visible = has_gun
+	ammo.modulate = PINK if has_gun and loaded == 0 else PAPER
+	var hint := ""
 	if reload_left > 0.0:
-		equipment_hint.text = "ПЕРЕЗАРЯДКА"
-	elif has_pistol and loaded == 0 and spare == 0:
-		equipment_hint.text = "НЕТ ПАТРОНОВ"
-	elif has_pistol:
-		equipment_hint.text = "R  ПЕРЕЗАРЯДКА"
-	elif kind == Item.Kind.KNIFE:
-		equipment_hint.text = "ЛКМ  ВЗМАХ"
-	else:
-		equipment_hint.text = "E  ПОДОБРАТЬ"
+		hint = "Перезарядка…"
+	elif has_gun and loaded == 0 and spare == 0:
+		hint = "Нет патронов"
+	elif has_gun and loaded == 0:
+		hint = "R · перезарядить"
+	equipment_hint.text = hint
+	equipment_hint.visible = not hint.is_empty()
 	pickup_panel.visible = nearby != null
-	pickup_prompt.visible = nearby != null
 	if nearby == null:
 		return
 	if nearby.kind == Item.Kind.AMMO:
-		pickup_prompt.text = ("E  ПАТРОНЫ +%d" % nearby.reserve) if has_pistol else "ДЛЯ ПАТРОНОВ НУЖЕН ПИСТОЛЕТ"
+		pickup_prompt.text = ("E · патроны +%d" % nearby.reserve) if has_gun else "Для патронов нужно оружие"
 	else:
-		pickup_prompt.text = "E  ПОДОБРАТЬ · " + Item.label_for(nearby.kind).to_upper()
+		pickup_prompt.text = "E · подобрать " + Item.label_for(nearby.kind).to_lower()
 
 func set_player(position_on_map: Vector2) -> void:
-	for map_view in [mini_map, large_map]:
-		map_view.player_position = position_on_map
-		map_view.queue_redraw()
+	large_map.player_position = position_on_map
+	if overlay.visible:
+		large_map.queue_redraw()
 
 func show_title() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -110,7 +110,7 @@ func show_title() -> void:
 	title_start.grab_focus()
 
 func show_pause() -> void:
-	_show_overlay("pause", "Пауза", "Твоя позиция и текущий учебный зал отмечены на плане.", "Продолжить", "Начать заново")
+	_show_overlay("pause", "Пауза", "WASD · движение   ЛКМ · атака\nR · перезарядить   E · подобрать   G · бросить", "Продолжить", "Начать заново")
 
 func set_guard_alert(active: bool) -> void:
 	guard_alert.visible = active
@@ -128,7 +128,10 @@ func flash_respawn() -> void:
 	respawn_tween.tween_callback(respawn_flash.hide)
 
 func show_complete() -> void:
-	_show_overlay("complete", "Полигон пройден", "Все мишени поражены, оба зала с охраной зачищены.", "Пройти ещё раз", "")
+	_show_overlay("warehouse_complete", "Полигон пройден", "Следующая локация — ночной клуб «Контур».", "В клуб", "Пройти ещё раз")
+
+func show_club_complete() -> void:
+	_show_overlay("club_complete", "Клуб пройден", "Охрана осталась позади. Ты вышел через служебный выход.", "В главное меню", "Повторить клуб")
 
 func show_play() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
@@ -150,42 +153,56 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func _build_play_ui() -> void:
 	_mount(respawn_flash, play_ui, Rect2(0, 0, 1280, 720))
 	respawn_flash.hide()
-	_panel(play_ui, Rect2(30, 28, 430, 129), Color(INK, 0.93), Color("#9a6e77"))
-	_panel(play_ui, Rect2(30, 28, 4, 129), MINT)
-	status_heading = _label(play_ui, Rect2(49, 42, 234, 21), "", 13, MINT)
-	progress = _label(play_ui, Rect2(355, 42, 86, 21), "", 13, MINT)
-	progress.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	objective = _label(play_ui, Rect2(48, 65, 362, 40), "", 27, PAPER)
-	guard_alert = _label(play_ui, Rect2(49, 132, 386, 18), "ОХРАНА ПРЕСЛЕДУЕТ ТЕБЯ", 12, PINK)
+
+	var mission_card := _hud_card(Vector2(19, 17), Vector2.ZERO)
+	var mission := VBoxContainer.new()
+	_mount(mission, mission_card, Rect2())
+	mission.add_theme_constant_override("separation", 2)
+	var mission_row := HBoxContainer.new()
+	_mount(mission_row, mission, Rect2())
+	mission_row.add_theme_constant_override("separation", 12)
+	objective = _label(mission_row, Rect2(), "", 17, PAPER)
+	progress = _label(mission_row, Rect2(), "", 14, MINT)
+	guard_alert = _label(mission_row, Rect2(), "ТРЕВОГА", 11, PINK)
 	guard_alert.hide()
-	lesson_hint = _label(play_ui, Rect2(49, 105, 390, 22), "", 14, MUTED)
-	_panel(play_ui, Rect2(1050, 28, 200, 106), Color(INK, 0.94), Color("#9a6e77"))
-	_label(play_ui, Rect2(1064, 36, 170, 23), "ПОЛИГОН", 13, MINT)
-	_mount(mini_map, play_ui, Rect2(1062, 58, 176, 62))
-	_panel(play_ui, Rect2(30, 650, 552, 40), Color(INK, 0.94), Color("#9a6e77"))
-	_label(play_ui, Rect2(43, 652, 138, 36), "WASD   Движение", 14, PAPER)
-	_label(play_ui, Rect2(187, 652, 96, 36), "ЛКМ   Огонь", 14, PAPER)
-	_label(play_ui, Rect2(300, 652, 105, 36), "G   Бросить", 14, PAPER)
-	_label(play_ui, Rect2(448, 652, 114, 36), "ESC   Пауза", 14, MUTED)
-	_panel(play_ui, Rect2(1024, 601, 226, 89), INK, Color("#9a6e77"))
-	equipment = _label(play_ui, Rect2(1037, 608, 110, 28), "", 16, MINT)
-	ammo = _label(play_ui, Rect2(1144, 607, 95, 33), "", 21, PAPER)
-	ammo.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	equipment_hint = _label(play_ui, Rect2(1037, 648, 197, 26), "", 14, MUTED)
-	pickup_panel = Panel.new()
-	_mount(pickup_panel, play_ui, Rect2(623, 650, 367, 40))
-	pickup_panel.add_theme_stylebox_override("panel", _style(INK, Color("#9a6e77")))
-	pickup_prompt = _label(play_ui, Rect2(638, 654, 337, 32), "", 14, PAPER)
-	pickup_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lesson_hint = _label(mission, Rect2(), "", 13, MUTED)
+
+	var weapon_card := _hud_card(Vector2(1261, 702), Vector2.ONE)
+	var weapon_info := VBoxContainer.new()
+	_mount(weapon_info, weapon_card, Rect2())
+	weapon_info.add_theme_constant_override("separation", 2)
+	var weapon_row := HBoxContainer.new()
+	_mount(weapon_row, weapon_info, Rect2())
+	weapon_row.add_theme_constant_override("separation", 12)
+	equipment = _label(weapon_row, Rect2(), "", 14, MINT)
+	ammo = _label(weapon_row, Rect2(), "", 18, PAPER)
+	equipment_hint = _label(weapon_info, Rect2(), "", 12, MUTED)
+	equipment_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	equipment_hint.hide()
+
+	pickup_panel = _hud_card(Vector2(640, 702), Vector2(0.5, 1.0))
+	pickup_prompt = _label(pickup_panel, Rect2(), "", 14, PAPER)
 	pickup_panel.hide()
-	pickup_prompt.hide()
-	respawn_prompt = Control.new()
-	_mount(respawn_prompt, play_ui, Rect2(414, 574, 452, 38))
-	_panel(respawn_prompt, Rect2(0, 0, 452, 38), INK, Color("#9a6e77"))
-	_panel(respawn_prompt, Rect2(0, 0, 4, 38), PINK)
-	var prompt := _label(respawn_prompt, Rect2(8, 0, 436, 38), "Мышь · осмотреться    WASD / ЛКМ · начать", 15, PAPER)
-	prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+	respawn_prompt = _hud_card(Vector2(640, 663), Vector2(0.5, 1.0))
+	_label(respawn_prompt, Rect2(), "Мышь · осмотреться    WASD / ЛКМ · начать", 13, PAPER)
 	respawn_prompt.hide()
+
+func _hud_card(pin: Vector2, alignment: Vector2) -> PanelContainer:
+	var card := PanelContainer.new()
+	_mount(card, play_ui, Rect2(pin, Vector2.ZERO))
+	var panel := StyleBoxFlat.new()
+	panel.bg_color = Color(INK, 0.80)
+	for side in [SIDE_LEFT, SIDE_RIGHT]:
+		panel.set_content_margin(side, 9.0)
+	for side in [SIDE_TOP, SIDE_BOTTOM]:
+		panel.set_content_margin(side, 5.0)
+	card.add_theme_stylebox_override("panel", panel)
+	card.minimum_size_changed.connect(func() -> void:
+		card.reset_size()
+		card.position = pin - card.size * alignment
+	)
+	return card
 
 func _build_title() -> void:
 	var backdrop = TitleBackdrop.new()
@@ -193,9 +210,11 @@ func _build_title() -> void:
 	_panel(title_ui, Rect2(80, 377, 43, 3), Color("#ef9a98"))
 	_label(title_ui, Rect2(138, 365, 390, 26), "НОЧНАЯ СМЕНА / ПОЛИГОН", 18, Color("#f5c5aa"))
 	title_start = _title_button(435, "Начать обучение", true)
-	var plan := _title_button(504, "План полигона", false)
-	var quit := _title_button(566, "Выйти", false)
+	var club := _title_button(496, "Ночной клуб", false)
+	var plan := _title_button(557, "План полигона", false)
+	var quit := _title_button(618, "Выйти", false)
 	title_start.pressed.connect(func() -> void: start_requested.emit())
+	club.pressed.connect(func() -> void: club_requested.emit())
 	plan.pressed.connect(func() -> void:
 		_show_overlay("map", "План полигона", "Четыре зала: прицеливание, стрельба из-за укрытий и два боя с охраной.", "Назад в меню", "")
 	)
@@ -216,7 +235,7 @@ func _build_overlay() -> void:
 	_panel(overlay, Rect2(42, 41, 1196, 638), Color(0.15, 0.09, 0.17, 0.94), Color("#bb8382"))
 	_panel(overlay, Rect2(42, 41, 503, 3), MINT)
 	_panel(overlay, Rect2(1053, 676, 185, 3), PINK)
-	_label(overlay, Rect2(80, 76, 500, 24), "NEON CARNAGE   /   ПОЛИГОН", 19, MINT)
+	_label(overlay, Rect2(80, 76, 500, 24), "NEON CARNAGE   /   " + level_name, 19, MINT)
 	briefing = _label(overlay, Rect2(80, 155, 514, 100), "", 58, PAPER)
 	description = _label(overlay, Rect2(84, 274, 486, 77), "", 21, MUTED)
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -227,7 +246,7 @@ func _build_overlay() -> void:
 	secondary.pressed.connect(func() -> void: restart_requested.emit())
 	quit.pressed.connect(func() -> void: quit_requested.emit())
 	_panel(overlay, Rect2(618, 182, 568, 335), CARD, Color("#9a6e77"))
-	_label(overlay, Rect2(644, 202, 272, 29), "ПЛАН ПОЛИГОНА", 15, MINT)
+	_label(overlay, Rect2(644, 202, 272, 29), "ПЛАН ЛОКАЦИИ", 15, MINT)
 	_mount(large_map, overlay, Rect2(643, 242, 518, 215))
 	_label(overlay, Rect2(644, 468, 508, 30), "●  Ты                 ▣  Текущий зал", 15, MUTED)
 
@@ -248,7 +267,8 @@ func _activate_primary() -> void:
 	match view:
 		"map": show_title()
 		"pause": resume_requested.emit()
-		"complete": restart_requested.emit()
+		"warehouse_complete": club_requested.emit()
+		"club_complete": menu_requested.emit()
 
 func _mount(control: Control, parent: Control, bounds: Rect2) -> void:
 	parent.add_child(control)
