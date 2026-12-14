@@ -1027,4 +1027,5 @@ position = Vector2(-1049, 850)
 
 [node name="Music" type="AudioStreamPlayer" parent="."]
 process_mode = 3
+bus = &"Music"
 script = ExtResource("Music")
