@@ -7,6 +7,7 @@ const RunnerArt = preload("res://scripts/runner_art.gd")
 const Sprites = preload("res://scripts/runner_sprites.gd")
 const Item = preload("res://scripts/ground_pickup.gd")
 const Sound = preload("res://scripts/warehouse_sound.gd")
+const ShotEffect = preload("res://scripts/gunfire_effect.gd")
 
 const PATROL_SPEED := 94.0
 const CHASE_SPEED := 185.0
@@ -19,7 +20,7 @@ const GUN_RANGE := 305.0
 const AIM_TIME := 0.57
 const AIM_LOCK_TIME := 0.24
 const GUN_COOLDOWN := 1.05
-const TRACER_TIME := 0.12
+const RECOIL_VISUAL_TIME := 0.12
 const FALL_TIME := 0.26
 const BURST_SHOTS := 3
 const BURST_INTERVAL := 0.095
@@ -52,10 +53,7 @@ var shoot_delay := 0.0
 var burst_left := 0
 var windup := 0.0
 var shot_direction := Vector2.RIGHT
-var tracer_left := 0.0
-var tracer_from := Vector2.ZERO
-var tracer_to := Vector2.ZERO
-var side_traces := PackedVector2Array()
+var recoil_left := 0.0
 var aim_end := Vector2.ZERO
 var gun_rounds := 0
 var gun_spare := 0
@@ -132,7 +130,7 @@ func reset_guard() -> void:
 	shoot_delay = 0.0
 	burst_left = 0
 	windup = 0.0
-	tracer_left = 0.0
+	recoil_left = 0.0
 	stride = 0.0
 	_sync_art(0.0)
 	queue_redraw()
@@ -140,7 +138,7 @@ func reset_guard() -> void:
 func _physics_process(delta: float) -> void:
 	if player == null:
 		return
-	tracer_left = maxf(0.0, tracer_left - delta)
+	recoil_left = maxf(0.0, recoil_left - delta)
 	if hit_flash > 0.0:
 		hit_flash = maxf(0.0, hit_flash - delta)
 		if hit_flash == 0.0:
@@ -265,20 +263,23 @@ func _fire_gun() -> void:
 		Item.Kind.SHOTGUN:
 			shoot_delay = 1.43
 	var hit := _shot_path(direction)
-	tracer_to = hit.get("position", global_position + direction * _gun_range())
+	var endpoint: Vector2 = hit.get("position", global_position + direction * _gun_range())
 	var visual_direction := Sprites.snap_direction(shot_direction)
 	var visual_muzzle := Sprites.weapon_offset(visual_direction) + Item.muzzle(equipped).rotated(visual_direction.angle())
-	var muzzle := global_position + visual_muzzle * Sprites.DISPLAY_SCALE
-	tracer_from = muzzle if global_position.distance_squared_to(tracer_to) > global_position.distance_squared_to(muzzle) else tracer_to
-	tracer_left = TRACER_TIME
-	side_traces.clear()
+	var muzzle := global_position + visual_muzzle * weapon_layer.scale.x
+	if global_position.distance_squared_to(endpoint) < global_position.distance_squared_to(muzzle):
+		muzzle = endpoint
+	var effect := ShotEffect.spawn(self, muzzle, visual_direction, equipped, true)
+	recoil_left = RECOIL_VISUAL_TIME
 	var caught: bool = hit.get("collider") == player
+	effect.add_ray(endpoint, hit, caught)
 	if equipped == Item.Kind.SHOTGUN:
 		for angle in Item.SHOTGUN_SIDE_RAYS:
 			var pellet := direction.rotated(angle)
 			var pellet_hit := _shot_path(pellet)
-			side_traces.append(pellet_hit.get("position", global_position + pellet * _gun_range()))
-			caught = caught or pellet_hit.get("collider") == player
+			var pellet_caught: bool = pellet_hit.get("collider") == player
+			effect.add_ray(pellet_hit.get("position", global_position + pellet * _gun_range()), pellet_hit, pellet_caught)
+			caught = caught or pellet_caught
 	if caught:
 		caught_player.emit(true)
 
@@ -290,7 +291,9 @@ func _draw_weapon() -> void:
 	var sprite := Item.held_texture(equipped)
 	var origin := Item.held_origin(equipped)
 	var size := Vector2(sprite.get_size()) * Item.held_scale(equipped)
-	weapon_layer.draw_set_transform(Sprites.weapon_offset(direction), direction.angle())
+	var kick := recoil_left / RECOIL_VISUAL_TIME
+	var anchor := Sprites.weapon_offset(direction) - direction * (5.0 if equipped == Item.Kind.SHOTGUN else 3.0) * kick
+	weapon_layer.draw_set_transform(anchor, direction.angle() - 0.16 * kick)
 	weapon_layer.draw_texture_rect(sprite, Rect2(origin, size), false)
 
 func _clear_view() -> bool:
@@ -351,7 +354,7 @@ func set_engaged(enabled: bool) -> void:
 	if not enabled:
 		windup = 0.0
 		burst_left = 0
-		tracer_left = 0.0
+		recoil_left = 0.0
 	collision_layer = 2 if engaged and not disabled_by_hit else 0
 	set_physics_process(engaged and not disabled_by_hit)
 	_sync_art(0.0)
@@ -360,9 +363,9 @@ func set_engaged(enabled: bool) -> void:
 func receive_melee() -> void:
 	receive_shot()
 
-func receive_shot() -> void:
+func receive_shot() -> bool:
 	if not engaged or disabled_by_hit:
-		return
+		return false
 	hits_left -= 1
 	if hits_left > 0:
 		hit_flash = 0.13
@@ -370,12 +373,12 @@ func receive_shot() -> void:
 		if player != null:
 			investigate_shot(player.global_position)
 		queue_redraw()
-		return
+		return true
 	body_art.modulate = Color.WHITE
 	disabled_by_hit = true
 	windup = 0.0
 	burst_left = 0
-	tracer_left = 0.0
+	recoil_left = 0.0
 	is_alert = false
 	velocity = Vector2.ZERO
 	set_deferred("collision_layer", 0)
@@ -394,6 +397,7 @@ func receive_shot() -> void:
 	queue_redraw()
 	set_process(true)
 	disabled.emit(self)
+	return true
 
 func _floor_offset(direction: Vector2, distance: float) -> Vector2:
 	var exclusions: Array[RID] = [get_rid()]
@@ -437,12 +441,6 @@ func _draw() -> void:
 		var strength := 0.72 if windup <= AIM_LOCK_TIME else 0.42
 		var start := shot_direction * minf(22.0, global_position.distance_to(aim_end))
 		draw_dashed_line(start, to_local(aim_end), Color(tint, strength), 2.0, 9.0)
-	if tracer_left > 0.0:
-		var flash := Color(Color("#ffbb82"), tracer_left / TRACER_TIME)
-		draw_line(to_local(tracer_from), to_local(tracer_to), flash, 2.5)
-		for endpoint in side_traces:
-			draw_line(to_local(tracer_from), to_local(endpoint), Color(flash, flash.a * 0.64), 1.5)
-		draw_rect(Rect2(to_local(tracer_from) - Vector2(4, 4), Vector2(8, 8)), flash)
 	if is_alert:
 		var top := -53 if hits_to_defeat > 1 else -35
 		draw_rect(Rect2(-5, top, 10, 16), Color("#352640"))

@@ -38,6 +38,9 @@ func _update_combat_hud() -> void:
 
 func _reset_player(spawn: Vector2, loadout: Item.Kind) -> void:
 	player.clear_respawn_wait()
+	player.reset_camera_kick()
+	for effect in get_tree().get_nodes_in_group(&"gunfire_effect"):
+		effect.queue_free()
 	for item in $Pickups.get_children():
 		item.queue_free()
 	blaster.reset_loadout(loadout)
@@ -74,6 +77,7 @@ func _respawn() -> void:
 
 func _pause() -> void:
 	blaster.clear_requests()
+	player.reset_camera_kick()
 	player.process_mode = Node.PROCESS_MODE_INHERIT
 	get_tree().paused = true
 	hud.show_pause()

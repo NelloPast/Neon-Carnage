@@ -25,15 +25,16 @@ func set_active(enabled: bool) -> void:
 	active = enabled
 	queue_redraw()
 
-func receive_shot() -> void:
+func receive_shot() -> bool:
 	if not active or knocked_down:
-		return
+		return false
 	knocked_down = true
 	pulse = 0.36
 	Sound.play(self, Sound.Cue.TARGET)
 	set_deferred("collision_layer", 0)
 	queue_redraw()
 	hit.emit(self)
+	return true
 
 func _process(delta: float) -> void:
 	if pulse > 0.0:

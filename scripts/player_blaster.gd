@@ -1,10 +1,12 @@
 extends Node2D
 
 signal shot_fired(origin: Vector2, hearing_radius: float)
+signal recoil_started(direction: Vector2, amount: float)
 
 const Item = preload("res://scripts/ground_pickup.gd")
 const Outfit = preload("res://scripts/runner_sprites.gd")
 const Sound = preload("res://scripts/warehouse_sound.gd")
+const ShotEffect = preload("res://scripts/gunfire_effect.gd")
 const CAPACITY := Item.PISTOL_CAPACITY
 const STARTING_RESERVE := 12
 const RELOAD_TIME := 0.72
@@ -15,7 +17,8 @@ const SHOTGUN_HEARING_RADIUS := 510.0
 const KNIFE_RANGE := 55.0
 const PICKUP_RANGE := 52.0
 const RECOIL_TIME := 0.19
-const TRACE_TIME := 0.11
+const RECOIL_VISUAL_TIME := 0.14
+const HIT_MARK_TIME := 0.13
 const SHOT_MASK := 1 | 2 | 4
 const MINT := Color("#93f6df")
 const AMBER := Color("#ffd291")
@@ -38,11 +41,9 @@ var reload_requested := false
 var drop_requested := false
 var pickup_requested := false
 var cooldown := 0.0
-var trace_left := 0.0
-var trace_from := Vector2.ZERO
-var trace_to := Vector2.ZERO
-var trace_hit := false
-var side_traces := PackedVector2Array()
+var recoil_left := 0.0
+var recoil_pixels := 0.0
+var hit_mark_left := 0.0
 var slash_left := 0.0
 var slash_angle := 0.0
 var empty_flash := 0.0
@@ -64,7 +65,8 @@ func reset_loadout(loadout: Item.Kind) -> void:
 	reserve = STARTING_RESERVE if loadout == Item.Kind.PISTOL else rounds
 	reload_left = 0.0
 	cooldown = 0.0
-	trace_left = 0.0
+	recoil_left = 0.0
+	hit_mark_left = 0.0
 	automatic_fire = false
 	slash_left = 0.0
 	empty_flash = 0.0
@@ -121,7 +123,8 @@ func _notification(what: int) -> void:
 
 func _physics_process(delta: float) -> void:
 	cooldown = maxf(0.0, cooldown - delta)
-	trace_left = maxf(0.0, trace_left - delta)
+	recoil_left = maxf(0.0, recoil_left - delta)
+	hit_mark_left = maxf(0.0, hit_mark_left - delta)
 	slash_left = maxf(0.0, slash_left - delta)
 	empty_flash = maxf(0.0, empty_flash - delta)
 	_update_aim()
@@ -204,27 +207,37 @@ func _fire(end: Vector2, hit: Dictionary) -> void:
 		return
 	rounds -= 1
 	Sound.play(self, Item.fire_cue(weapon))
-	trace_left = TRACE_TIME
-	trace_to = hit.get("position", end)
+	recoil_left = RECOIL_VISUAL_TIME
+	recoil_pixels = 4.0
+	match weapon:
+		Item.Kind.MICRO_SMG: recoil_pixels = 2.5
+		Item.Kind.SHOTGUN: recoil_pixels = 7.5
+	recoil_started.emit(aim_direction, recoil_pixels * 0.65)
 	var visual_direction := Outfit.snap_direction(aim_direction)
 	var visual_muzzle := (Outfit.weapon_offset(visual_direction) + Item.muzzle(weapon).rotated(visual_direction.angle())) * Outfit.DISPLAY_SCALE
-	trace_from = global_position + visual_muzzle if global_position.distance_to(trace_to) > visual_muzzle.length() else trace_to
-	trace_hit = not hit.is_empty()
+	var impact: Vector2 = hit.get("position", end)
+	var muzzle := global_position + visual_muzzle if global_position.distance_to(impact) > visual_muzzle.length() else impact
+	var effect := ShotEffect.spawn(self, muzzle, visual_direction, weapon)
+	var damaged := false
 	if aimed_body != null and aimed_body.has_method("receive_shot"):
-		aimed_body.call("receive_shot")
-	elif trace_hit:
-		Sound.play(self, Sound.Cue.RICOCHET, trace_to - global_position)
-	side_traces.clear()
+		damaged = aimed_body.call("receive_shot") == true
+	elif not hit.is_empty():
+		Sound.play(self, Sound.Cue.RICOCHET, impact - global_position)
+	effect.add_ray(impact, hit, damaged)
 	if weapon == Item.Kind.SHOTGUN:
 		var struck_bodies: Array[Object] = [aimed_body]
 		for angle in Item.SHOTGUN_SIDE_RAYS:
 			var pellet_end := global_position + aim_direction.rotated(angle) * _range()
 			var pellet := _ray(pellet_end, SHOT_MASK)
 			var body: Object = pellet.get("collider")
+			var pellet_damaged := false
 			if body != null and body not in struck_bodies and body.has_method("receive_shot"):
 				struck_bodies.append(body)
-				body.call("receive_shot")
-			side_traces.append(pellet.get("position", pellet_end))
+				pellet_damaged = body.call("receive_shot") == true
+			damaged = damaged or pellet_damaged
+			effect.add_ray(pellet.get("position", pellet_end), pellet, pellet_damaged)
+	if damaged:
+		hit_mark_left = HIT_MARK_TIME
 	shot_fired.emit(global_position, _hearing_radius())
 
 func _hearing_radius() -> float:
@@ -288,8 +301,10 @@ func _draw_held_weapon() -> void:
 	var tilt := 0.0
 	if firearm and reload_left > 0.0:
 		tilt = sin((reload_left / _reload_duration()) * PI) * 0.40
-	elif firearm and trace_left > 0.0:
-		tilt = -0.16 * trace_left / TRACE_TIME
+	elif firearm and recoil_left > 0.0:
+		var kick := recoil_left / RECOIL_VISUAL_TIME
+		anchor -= direction * recoil_pixels * kick
+		tilt = -0.23 * kick
 	elif slash_left > 0.0:
 		tilt = lerpf(0.62, -0.58, slash_left / 0.15)
 
@@ -306,18 +321,16 @@ func _draw() -> void:
 		color = Color("#ff927c")
 	elif Item.is_firearm(weapon) and aimed_body != null and aimed_body.has_method("receive_shot"):
 		color = AMBER
+	var spread := 0.0
+	if Item.is_firearm(weapon):
+		spread = recoil_pixels * 0.6 * recoil_left / RECOIL_VISUAL_TIME
 	for direction in [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]:
-		draw_line(center + direction * 5.0, center + direction * 12.0, Color("#2a2036"), 4.0)
-		draw_line(center + direction * 5.0, center + direction * 12.0, color, 2.0)
+		draw_line(center + direction * (5.0 + spread), center + direction * (12.0 + spread), Color("#2a2036"), 4.0)
+		draw_line(center + direction * (5.0 + spread), center + direction * (12.0 + spread), color, 2.0)
 	draw_rect(Rect2(center - Vector2.ONE, Vector2(2, 2)), color)
+	if hit_mark_left > 0.0:
+		var hit_color := Color(Color("#fff2db"), hit_mark_left / HIT_MARK_TIME)
+		for diagonal in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+			draw_line(center + diagonal * 4.0, center + diagonal * 7.0, hit_color, 2.0)
 	if slash_left > 0.0:
 		draw_arc(Vector2.ZERO, 36.0 * Outfit.DISPLAY_SCALE, slash_angle - 0.64, slash_angle + 0.64, 12, Color(MINT, slash_left / 0.15), 3.0)
-	if trace_left <= 0.0:
-		return
-	var opacity := trace_left / TRACE_TIME
-	draw_line(to_local(trace_from), to_local(trace_to), Color(AMBER, opacity), 2.0, true)
-	for endpoint in side_traces:
-		draw_line(to_local(trace_from), to_local(endpoint), Color(AMBER, opacity * 0.58), 1.5, true)
-	draw_circle(to_local(trace_from), 5.0 * opacity, Color("#fff3bc"), true, -1.0, true)
-	if trace_hit:
-		draw_arc(to_local(trace_to), 4.0 + (1.0 - opacity) * 10.0, 0.0, TAU, 18, Color(AMBER, opacity), 2.0, true)
