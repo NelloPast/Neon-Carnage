@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/club.gd" id="Club"]
+[ext_resource type="Script" path="res://scripts/open_arena.gd" id="Club"]
 [ext_resource type="Script" path="res://scripts/club_floor.gd" id="Floor"]
 [ext_resource type="Script" path="res://scripts/club_fixture.gd" id="Fixture"]
 [ext_resource type="Script" path="res://scripts/club_music.gd" id="Music"]
@@ -247,6 +247,12 @@ size = Vector2(36, 116)
 
 [node name="ClubContour" type="Node2D"]
 script = ExtResource("Club")
+location = "КЛУБ «КОНТУР»"
+objective_title = "Зачисти клуб"
+exit_hint = "Служебная дверь в правом нижнем углу."
+spawn = Vector2(-1049, 850)
+ammo_positions = PackedVector2Array(-1058, 77, -557, -597, 84, 526, 616, 318)
+next_scene = "res://scenes/gang_base.tscn"
 
 [node name="Floor" type="Node2D" parent="."]
 z_index = -1

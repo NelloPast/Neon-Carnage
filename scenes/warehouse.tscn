@@ -8,6 +8,9 @@
 [ext_resource type="Script" path="res://scripts/warehouse_floor.gd" id="Floor"]
 [ext_resource type="Script" path="res://scripts/training_gate.gd" id="Gate"]
 [ext_resource type="Script" path="res://scripts/range_target.gd" id="Target"]
+[ext_resource type="Script" path="res://scripts/music_track.gd" id="Track"]
+[ext_resource type="AudioStream" path="res://assets/audio/menu_theme.wav" id="MenuTheme"]
+[ext_resource type="AudioStream" path="res://assets/audio/warehouse_theme.wav" id="WarehouseTheme"]
 
 [sub_resource type="RectangleShape2D" id="Box2424x24"]
 size = Vector2(2424, 24)
@@ -567,3 +570,18 @@ z_index = 1
 position = Vector2(-1075, 101)
 
 [node name="HUD" parent="." instance=ExtResource("HUD")]
+
+[node name="MenuMusic" type="AudioStreamPlayer" parent="."]
+process_mode = 3
+stream = ExtResource("MenuTheme")
+bus = &"Music"
+script = ExtResource("Track")
+audience = 1
+level_db = -11.0
+
+[node name="TrainingMusic" type="AudioStreamPlayer" parent="."]
+process_mode = 3
+stream = ExtResource("WarehouseTheme")
+bus = &"Music"
+script = ExtResource("Track")
+audience = 2
