@@ -22,8 +22,15 @@ var ui := Control.new()
 var play_ui := Control.new()
 var overlay := Control.new()
 var result_ui := Control.new()
+var settings_ui := Control.new()
 var title_ui := Control.new()
 var title_start: Button
+var title_settings: Button
+var pause_settings: Button
+var master_slider: HSlider
+var music_slider: HSlider
+var fullscreen_toggle: CheckButton
+var settings_return_view := "title"
 var display_font := SystemFont.new()
 var large_map = MapView.new()
 var objective: Label
@@ -60,10 +67,12 @@ func setup(bounds: Rect2, walls: Array[Rect2], cover: Array[Rect2], rooms: Array
 	_mount(overlay, ui, Rect2(0, 0, 1280, 720))
 	_mount(result_ui, ui, Rect2(0, 0, 1280, 720))
 	_mount(title_ui, ui, Rect2(0, 0, 1280, 720))
+	_mount(settings_ui, ui, Rect2(0, 0, 1280, 720))
 	_build_title()
 	_build_play_ui()
 	_build_overlay()
 	_build_result()
+	_build_settings()
 	large_map.bounds = bounds
 	large_map.walls = walls
 	large_map.cover = cover
@@ -158,6 +167,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			show_title()
 		elif view == "pause":
 			resume_requested.emit()
+		elif view == "settings":
+			_close_settings()
 		get_viewport().set_input_as_handled()
 
 func _build_play_ui() -> void:
@@ -220,18 +231,20 @@ func _build_title() -> void:
 	_panel(title_ui, Rect2(80, 377, 43, 3), Color("#ef9a98"))
 	_label(title_ui, Rect2(138, 365, 390, 26), "НОЧНАЯ СМЕНА / ПОЛИГОН", 18, Color("#f5c5aa"))
 	title_start = _title_button(435, "Начать обучение", true)
-	var club := _title_button(496, "Ночной клуб", false)
-	var plan := _title_button(557, "План полигона", false)
-	var quit := _title_button(618, "Выйти", false)
+	var club := _title_button(490, "Ночной клуб", false)
+	var plan := _title_button(545, "План полигона", false)
+	title_settings = _title_button(600, "Настройки", false)
+	var quit := _title_button(655, "Выйти", false)
 	title_start.pressed.connect(func() -> void: start_requested.emit())
 	club.pressed.connect(func() -> void: club_requested.emit())
 	plan.pressed.connect(func() -> void:
 		_show_overlay("map", "План полигона", "Четыре зала: прицеливание, стрельба из-за укрытий и два боя с охраной.", "Назад в меню", "")
 	)
+	title_settings.pressed.connect(_open_settings)
 	quit.pressed.connect(func() -> void: quit_requested.emit())
 
 func _title_button(top: float, value: String, bright: bool) -> Button:
-	var button := _button(title_ui, Rect2(80, top, 320, 54), value, bright)
+	var button := _button(title_ui, Rect2(80, top, 320, 48), value, bright)
 	button.add_theme_font_size_override("font_size", 23)
 	button.add_theme_color_override("font_hover_color", INK)
 	button.add_theme_stylebox_override("normal", _style(Color("#f0bd90") if bright else Color("#3d2d43"), Color("#bc8288")))
@@ -252,6 +265,8 @@ func _build_overlay() -> void:
 	primary = _button(overlay, Rect2(84, 400, 286, 58), "", true)
 	secondary = _button(overlay, Rect2(84, 473, 286, 49), "", false)
 	var quit := _button(overlay, Rect2(84, 594, 150, 43), "Выйти", false)
+	pause_settings = _button(overlay, Rect2(250, 594, 162, 43), "Настройки", false)
+	pause_settings.pressed.connect(_open_settings)
 	primary.pressed.connect(_activate_primary)
 	secondary.pressed.connect(func() -> void: restart_requested.emit())
 	quit.pressed.connect(func() -> void: quit_requested.emit())
@@ -314,6 +329,75 @@ func _show_result(mode: String, title: String, detail: String, action: String, r
 	result_ui.show()
 	result_continue.grab_focus()
 
+func _build_settings() -> void:
+	_panel(settings_ui, Rect2(0, 0, 1280, 720), Color("#1a1125c7"))
+	var card := Panel.new()
+	_mount(card, settings_ui, Rect2(363, 162, 554, 396))
+	card.add_theme_stylebox_override("panel", _style(Color("#221a2d"), Color("#786279")))
+	var accent := ColorRect.new()
+	accent.color = MINT
+	_mount(accent, card, Rect2(0, 0, 116, 4))
+	_label(card, Rect2(32, 22, 490, 60), "Настройки", 38, PAPER)
+	master_slider = _volume_slider(card, 99, "Общая громкость", GameSettings.master_volume, GameSettings.set_master_volume)
+	music_slider = _volume_slider(card, 174, "Громкость музыки", GameSettings.music_volume, GameSettings.set_music_volume)
+
+	fullscreen_toggle = CheckButton.new()
+	fullscreen_toggle.text = "Полноэкранный режим"
+	fullscreen_toggle.button_pressed = GameSettings.fullscreen
+	fullscreen_toggle.add_theme_font_override("font", display_font)
+	fullscreen_toggle.add_theme_font_size_override("font_size", 18)
+	fullscreen_toggle.add_theme_color_override("font_color", PAPER)
+	_mount(fullscreen_toggle, card, Rect2(32, 249, 490, 42))
+	fullscreen_toggle.mouse_filter = Control.MOUSE_FILTER_STOP
+	fullscreen_toggle.toggled.connect(GameSettings.set_fullscreen)
+	var back := _button(card, Rect2(32, 314, 176, 50), "Назад", true)
+	back.pressed.connect(_close_settings)
+	settings_ui.hide()
+
+func _volume_slider(parent: Control, top: float, title: String, initial: int, apply_volume: Callable) -> HSlider:
+	_label(parent, Rect2(32, top, 318, 24), title, 18, PAPER)
+	var percent := _label(parent, Rect2(435, top, 87, 24), "%d%%" % initial, 17, MINT)
+	percent.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var slider := HSlider.new()
+	slider.max_value = 100
+	slider.step = 1
+	slider.value = initial
+	slider.accessibility_name = title
+	slider.focus_mode = Control.FOCUS_ALL
+	_mount(slider, parent, Rect2(32, top + 31, 490, 22))
+	slider.mouse_filter = Control.MOUSE_FILTER_STOP
+	var track := _style(Color("#3c3048"), Color("#5b4865"))
+	var fill := _style(Color("#739f90"), Color.TRANSPARENT)
+	for bar in [track, fill]:
+		bar.content_margin_top = 4
+		bar.content_margin_bottom = 4
+	slider.add_theme_stylebox_override("slider", track)
+	slider.add_theme_stylebox_override("grabber_area", fill)
+	slider.add_theme_stylebox_override("grabber_area_highlight", fill)
+	slider.value_changed.connect(func(value: float) -> void:
+		percent.text = "%d%%" % int(value)
+		apply_volume.call(int(value))
+	)
+	return slider
+
+func _open_settings() -> void:
+	settings_return_view = view
+	view = "settings"
+	title_ui.hide()
+	overlay.hide()
+	settings_ui.show()
+	master_slider.grab_focus()
+
+func _close_settings() -> void:
+	GameSettings.save()
+	settings_ui.hide()
+	if settings_return_view == "pause":
+		show_pause()
+		pause_settings.grab_focus()
+	else:
+		show_title()
+		title_settings.grab_focus()
+
 func _show_overlay(mode: String, title: String, detail: String, action: String, alternative: String) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	view = mode
@@ -325,6 +409,7 @@ func _show_overlay(mode: String, title: String, detail: String, action: String, 
 	primary.text = action
 	secondary.text = alternative
 	secondary.visible = not alternative.is_empty()
+	pause_settings.visible = mode == "pause"
 	large_map.show_player = mode != "map"
 	large_map.queue_redraw()
 	overlay.show()
