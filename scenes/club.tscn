@@ -530,7 +530,7 @@ shape = SubResource("Box166x24")
 [node name="Cover" type="Node2D" parent="."]
 
 [node name="Reception" type="StaticBody2D" parent="Cover"]
-position = Vector2(-978, 489)
+position = Vector2(-978, 512)
 script = ExtResource("Fixture")
 kind = 1
 
@@ -538,7 +538,7 @@ kind = 1
 shape = SubResource("Box108x36")
 
 [node name="CoatBench" type="StaticBody2D" parent="Cover"]
-position = Vector2(-866, 669)
+position = Vector2(-866, 644)
 script = ExtResource("Fixture")
 kind = 2
 
@@ -554,7 +554,7 @@ kind = 7
 shape = SubResource("Box170x68")
 
 [node name="StreetBins" type="StaticBody2D" parent="Cover"]
-position = Vector2(-516, 777)
+position = Vector2(-540, 765.5)
 script = ExtResource("Fixture")
 kind = 6
 
@@ -602,7 +602,7 @@ kind = 2
 shape = SubResource("Box157x44")
 
 [node name="BarTable" type="StaticBody2D" parent="Cover"]
-position = Vector2(-601, 252)
+position = Vector2(-601, 226)
 script = ExtResource("Fixture")
 kind = 3
 
@@ -658,7 +658,7 @@ kind = 3
 shape = SubResource("Box68x46")
 
 [node name="LoungeBench" type="StaticBody2D" parent="Cover"]
-position = Vector2(-1065, -264)
+position = Vector2(-1044, -264)
 script = ExtResource("Fixture")
 kind = 2
 
@@ -750,7 +750,7 @@ script = ExtResource("Fixture")
 shape = SubResource("Box24x165")
 
 [node name="EastDanceRail" type="StaticBody2D" parent="Cover"]
-position = Vector2(330, -233)
+position = Vector2(290, -233)
 script = ExtResource("Fixture")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/EastDanceRail"]
@@ -773,7 +773,7 @@ kind = 6
 shape = SubResource("Box118x36")
 
 [node name="ServiceBench" type="StaticBody2D" parent="Cover"]
-position = Vector2(320, 645)
+position = Vector2(300, 645)
 script = ExtResource("Fixture")
 kind = 2
 
@@ -813,7 +813,7 @@ kind = 3
 shape = SubResource("Box85x49")
 
 [node name="VipBar" type="StaticBody2D" parent="Cover"]
-position = Vector2(1053, -240)
+position = Vector2(1033, -240)
 script = ExtResource("Fixture")
 kind = 1
 
@@ -885,7 +885,7 @@ kind = 6
 shape = SubResource("Box146x38")
 
 [node name="DoorCabinet" type="StaticBody2D" parent="Cover"]
-position = Vector2(1150, 486)
+position = Vector2(1158, 512)
 script = ExtResource("Fixture")
 kind = 6
 

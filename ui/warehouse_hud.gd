@@ -44,7 +44,7 @@ var secondary: Button
 var view := "title"
 var level_name := "ПОЛИГОН"
 
-func setup(bounds: Rect2, walls: Array[Rect2], rooms: Array[Rect2], location := "ПОЛИГОН") -> void:
+func setup(bounds: Rect2, walls: Array[Rect2], cover: Array[Rect2], rooms: Array[Rect2], location := "ПОЛИГОН") -> void:
 	level_name = location
 	display_font.font_names = PackedStringArray(["Consolas", "Cascadia Mono", "Arial"])
 	display_font.font_weight = 650
@@ -59,6 +59,7 @@ func setup(bounds: Rect2, walls: Array[Rect2], rooms: Array[Rect2], location := 
 	_build_overlay()
 	large_map.bounds = bounds
 	large_map.walls = walls
+	large_map.cover = cover
 	large_map.rooms = rooms
 
 func set_station(index: int) -> void:
@@ -247,8 +248,8 @@ func _build_overlay() -> void:
 	quit.pressed.connect(func() -> void: quit_requested.emit())
 	_panel(overlay, Rect2(618, 182, 568, 335), CARD, Color("#9a6e77"))
 	_label(overlay, Rect2(644, 202, 272, 29), "ПЛАН ЛОКАЦИИ", 15, MINT)
-	_mount(large_map, overlay, Rect2(643, 242, 518, 215))
-	_label(overlay, Rect2(644, 468, 508, 30), "●  Ты                 ▣  Текущий зал", 15, MUTED)
+	_mount(large_map, overlay, Rect2(642, 236, 520, 232))
+	_label(overlay, Rect2(644, 476, 508, 24), "● Ты    ▣ Зона    ▬ Стена    ▪ Укрытие", 14, MUTED)
 
 func _show_overlay(mode: String, title: String, detail: String, action: String, alternative: String) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -260,6 +261,8 @@ func _show_overlay(mode: String, title: String, detail: String, action: String, 
 	primary.text = action
 	secondary.text = alternative
 	secondary.visible = not alternative.is_empty()
+	large_map.show_player = mode != "map"
+	large_map.queue_redraw()
 	overlay.show()
 	primary.grab_focus()
 

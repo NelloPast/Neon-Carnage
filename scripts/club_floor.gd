@@ -4,6 +4,18 @@ extends Node2D
 const BOUNDS := Rect2(-1200, -744, 2400, 1728)
 const STREET := Rect2(-1176, 744, 720, 216)
 const FRONT_DOOR := Rect2(-1124, 720, 172, 24)
+const PASSAGES: Array[Rect2] = [
+	Rect2(-456, -555, 24, 136), Rect2(-456, -126, 24, 136),
+	Rect2(-456, 224, 24, 136), Rect2(-456, 510, 24, 140),
+	Rect2(432, -590, 24, 138), Rect2(432, -202, 24, 136),
+	Rect2(432, 134, 24, 136), Rect2(432, 498, 24, 136),
+	Rect2(-985, -172, 140, 24), Rect2(-670, -172, 140, 24),
+	Rect2(-1088, 408, 140, 24), Rect2(-720, 408, 140, 24),
+	Rect2(-352, 446, 140, 24), Rect2(180, 446, 140, 24),
+	Rect2(545, -52, 140, 24), Rect2(942, -52, 140, 24),
+	Rect2(670, 376, 140, 24), Rect2(980, 376, 140, 24),
+	FRONT_DOOR,
+]
 const ROOMS: Array[Rect2] = [
 	Rect2(-1176, 432, 720, 288),
 	Rect2(-1176, -148, 720, 556),
@@ -47,20 +59,9 @@ func _draw() -> void:
 	_service()
 	_vip()
 	_street()
-	for y in [-487, -58, 292, 580]:
-		_threshold(Vector2(-444, y), TEAL)
-	for y in [-521, -134, 202, 566]:
-		_threshold(Vector2(444, y), PINK)
-	for x in [-915, -600]:
-		_threshold(Vector2(x, -160), PINK, PI * 0.5)
-	for x in [-1018, -650]:
-		_threshold(Vector2(x, 420), AMBER, PI * 0.5)
-	for x in [-282, 250]:
-		_threshold(Vector2(x, 458), TEAL, PI * 0.5)
-	for x in [615, 1012]:
-		_threshold(Vector2(x, -40), AMBER, PI * 0.5)
-	for x in [740, 1050]:
-		_threshold(Vector2(x, 388), PINK, PI * 0.5)
+	for passage in PASSAGES:
+		if passage != FRONT_DOOR:
+			_threshold(passage)
 	_front_door()
 	_exit()
 
@@ -228,14 +229,16 @@ func _spill(at: Vector2, color: Color) -> void:
 	draw_rect(Rect2(at + Vector2(-5, 3), Vector2(34, 3)), color)
 	draw_rect(Rect2(at + Vector2(3, 6), Vector2(14, 4)), color)
 
-func _threshold(origin: Vector2, tint: Color, angle := 0.0) -> void:
-	draw_set_transform(origin, angle)
-	draw_rect(Rect2(-31, -59, 62, 118), Color(tint, 0.11))
-	for y in [-58, 52]:
-		draw_rect(Rect2(-30, y, 60, 6), INK)
-		draw_rect(Rect2(-26, y + 2, 52, 2), tint)
-	for y in [-30, 0, 30]:
-		draw_rect(Rect2(-9, y, 18, 2), Color(tint, 0.30))
+func _threshold(passage: Rect2) -> void:
+	var horizontal := passage.size.x > passage.size.y
+	var half_span := maxf(passage.size.x, passage.size.y) * 0.5
+	draw_set_transform(passage.get_center(), PI * 0.5 if horizontal else 0.0)
+	draw_rect(Rect2(-12, -half_span, 24, half_span * 2.0), Color("#5d4d70"))
+	for y in [-half_span, half_span - 5.0]:
+		draw_rect(Rect2(-20, y, 40, 5), INK)
+		draw_rect(Rect2(-17, y + 2, 34, 1), TEAL)
+	for y in [-32, 0, 32]:
+		draw_rect(Rect2(-8, y, 16, 2), Color(TEAL, 0.28))
 	draw_set_transform(Vector2.ZERO)
 
 func _direction_mark(at: Vector2, tint: Color) -> void:
