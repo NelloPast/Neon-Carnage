@@ -6,6 +6,8 @@
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="Player"]
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="HUD"]
 [ext_resource type="PackedScene" path="res://scenes/warehouse_guard.tscn" id="Guard"]
+[ext_resource type="Script" path="res://scripts/music_track.gd" id="Track"]
+[ext_resource type="AudioStream" path="res://assets/audio/gang_base_theme.wav" id="BaseTheme"]
 
 [sub_resource type="RectangleShape2D" id="Box2160x24"]
 size = Vector2(2160, 24)
@@ -685,3 +687,10 @@ hits_to_defeat = 3
 position = Vector2(-948, 490)
 
 [node name="HUD" parent="." instance=ExtResource("HUD")]
+
+[node name="BaseMusic" type="AudioStreamPlayer" parent="."]
+process_mode = 3
+stream = ExtResource("BaseTheme")
+bus = &"Music"
+script = ExtResource("Track")
+level_db = -12.0
