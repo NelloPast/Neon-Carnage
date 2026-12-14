@@ -54,13 +54,13 @@ func _draw_wall(face: Rect2) -> void:
 	draw_rect(Rect2(cap.position.x, cap.end.y - 2, cap.size.x, 2), side.darkened(0.13))
 
 	if face.size.x > face.size.y:
-		for x in range(int(cap.position.x) + 62, int(cap.end.x) - 6, 88):
+		for x in range(int(cap.position.x) + 62, int(cap.end.x) - 25, 88):
 			draw_rect(Rect2(x, cap.position.y + 3, 2, cap.size.y - 5), side)
 			draw_rect(Rect2(x - 20, face.end.y - 5, 34, 2), side.lightened(0.08))
 			if x % 3 == 0:
 				draw_rect(Rect2(x + 6, cap.position.y + 5, 19, 2), top.lightened(0.15))
 	else:
-		for y in range(int(cap.position.y) + 33, int(cap.end.y) - 10, 64):
+		for y in range(int(cap.position.y) + 33, int(cap.end.y) - 25, 64):
 			draw_rect(Rect2(cap.position.x + 3, y, cap.size.x - 5, 2), side)
 			draw_rect(Rect2(cap.end.x - 6, y + 7, 3, 18), top.darkened(0.11))
 	if finish == Finish.LOADING and face.size.x < 220 and face.size.y < 330:
@@ -126,16 +126,16 @@ func _draw_rack(face: Rect2) -> void:
 
 func _carton(area: Rect2, color: Color) -> void:
 	draw_rect(area, color.darkened(0.34))
-	var lid := Rect2(area.position, area.size - Vector2(2, 4))
+	var lid := Rect2(area.position.round(), area.size.round() - Vector2(2, 4))
 	draw_rect(lid, color)
 	draw_rect(Rect2(lid.position, Vector2(lid.size.x, 2)), color.lightened(0.19))
-	draw_rect(Rect2(lid.get_center().x - 1, lid.position.y + 2, 3, lid.size.y - 2), Color("#cab185"))
+	draw_rect(Rect2(roundf(lid.get_center().x) - 1, lid.position.y + 2, 3, lid.size.y - 2), Color("#cab185"))
 	draw_rect(Rect2(lid.position + Vector2(3, 4), Vector2(6, 3)), PAPER)
 
 func _draw_barrel() -> void:
 	_octagon(Vector2(4, 7), 23, SHADOW)
-	_octagon(Vector2.ZERO, 23, INK)
-	_octagon(Vector2(0, 1), 20, Color("#8d4d62"))
+	_octagon(Vector2.ZERO, 21, INK)
+	_octagon(Vector2(0, 1), 19, Color("#8d4d62"))
 	_octagon(Vector2(0, -3), 17, Color("#c26c78"))
 	_octagon(Vector2(0, -3), 14, Color("#9f5a6f"))
 	draw_rect(Rect2(-10, -16, 15, 2), Color("#e49394"))
@@ -145,7 +145,7 @@ func _draw_barrel() -> void:
 	draw_rect(Rect2(-14, 7, 2, 4), Color("#774456"))
 
 func _octagon(at: Vector2, radius: int, color: Color) -> void:
-	var cut := radius * 0.48
+	var cut := roundf(radius * 0.48)
 	var points := PackedVector2Array([
 		Vector2(-cut, -radius), Vector2(cut, -radius), Vector2(radius, -cut), Vector2(radius, cut),
 		Vector2(cut, radius), Vector2(-cut, radius), Vector2(-radius, cut), Vector2(-radius, -cut),
@@ -194,7 +194,7 @@ func _draw_forklift(face: Rect2) -> void:
 			draw_rect(Rect2(x, y, 13, 10), INK)
 			draw_rect(Rect2(x + 2, y + 2, 9, 6), Color("#56455c"))
 	for y in [face.position.y + 14, face.end.y - 18]:
-		var fork := Rect2(body.end.x - 1, y, 23, 4)
+		var fork := Rect2(body.end.x - 1, y, 22, 4)
 		draw_rect(fork.grow(1), INK)
 		draw_rect(fork, Color("#a398a6"))
 	draw_rect(body, INK)

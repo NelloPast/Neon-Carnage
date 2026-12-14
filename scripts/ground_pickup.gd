@@ -1,6 +1,6 @@
 extends Node2D
 
-enum Kind { UNARMED, KNIFE, PISTOL, AMMO, MICRO_SMG, SHOTGUN }
+enum Kind { UNARMED, KNIFE, PISTOL, AMMO, MICRO_SMG, SHOTGUN, FLAMER }
 
 const Art = preload("res://scripts/weapon_art.gd")
 const Sprites = preload("res://scripts/runner_sprites.gd")
@@ -8,6 +8,7 @@ const Sound = preload("res://scripts/warehouse_sound.gd")
 
 const PAPER := Color("#f8dfad")
 const INK := Color("#34263d")
+const Jet = preload("res://scripts/flame_jet.gd")
 const PISTOL_CAPACITY := 6
 const SHOTGUN_SIDE_RAYS := [-0.22, -0.11, 0.11, 0.22]
 
@@ -25,6 +26,7 @@ func _process(delta: float) -> void:
 
 static func label_for(item: Kind) -> String:
 	match item:
+		Kind.FLAMER: return "Огнемёт"
 		Kind.KNIFE: return "Нож"
 		Kind.PISTOL: return "Пистолет"
 		Kind.AMMO: return "Патроны"
@@ -37,6 +39,7 @@ static func capacity_for(item: Kind) -> int:
 		Kind.PISTOL: return PISTOL_CAPACITY
 		Kind.MICRO_SMG: return 18
 		Kind.SHOTGUN: return 4
+		Kind.FLAMER: return 16
 	return 0
 
 static func is_firearm(item: Kind) -> bool:
@@ -45,21 +48,25 @@ static func is_firearm(item: Kind) -> bool:
 static func stance_for(item: Kind) -> Sprites.Stance:
 	match item:
 		Kind.KNIFE: return Sprites.Stance.KNIFE
-		Kind.PISTOL, Kind.MICRO_SMG: return Sprites.Stance.PISTOL
+		Kind.PISTOL: return Sprites.Stance.PISTOL
+		Kind.MICRO_SMG: return Sprites.Stance.COMPACT
+		Kind.FLAMER: return Sprites.Stance.FLAMER
 		Kind.SHOTGUN: return Sprites.Stance.LONG_GUN
 	return Sprites.Stance.IDLE
 
 static func held_texture(item: Kind) -> ImageTexture:
 	match item:
 		Kind.PISTOL: return Art.held_pistol()
-		Kind.MICRO_SMG: return Art.micro_smg()
-		Kind.SHOTGUN: return Art.shotgun()
+		Kind.MICRO_SMG: return Art.held_micro()
+		Kind.SHOTGUN: return Art.held_shotgun()
+		Kind.FLAMER: return Art.flamer()
 		_: return Art.knife()
 
 static func held_origin(item: Kind) -> Vector2:
 	match item:
-		Kind.MICRO_SMG: return Vector2(8.0, -4.7)
-		Kind.SHOTGUN: return Vector2(5.5, -4.0)
+		Kind.MICRO_SMG: return Vector2(8, -4.5)
+		Kind.FLAMER: return Vector2(6, -4.5)
+		Kind.SHOTGUN: return Vector2(4, -4.5)
 		Kind.PISTOL: return Art.HELD_PISTOL_ORIGIN
 		_: return Vector2(10.7, -4.8)
 
@@ -68,8 +75,9 @@ static func held_scale(item: Kind) -> float:
 
 static func muzzle(item: Kind) -> Vector2:
 	match item:
-		Kind.MICRO_SMG: return Vector2(30.0, -1.0)
-		Kind.SHOTGUN: return Vector2(42.8, 0.0)
+		Kind.FLAMER: return Vector2(41, 0)
+		Kind.MICRO_SMG: return Vector2(36, 0)
+		Kind.SHOTGUN: return Vector2(44, 0)
 		_: return Art.HELD_PISTOL_MUZZLE
 
 static func fire_cue(item: Kind, enemy := false) -> Sound.Cue:
@@ -86,8 +94,12 @@ func _draw() -> void:
 		_draw_ammo()
 		return
 
-	var sprite := Art.pistol() if kind == Kind.PISTOL else held_texture(kind)
-	var same_scale := float(Art.held_pistol().get_width()) / sprite.get_width() if kind == Kind.PISTOL else held_scale(kind)
+	var sprite := held_texture(kind)
+	match kind:
+		Kind.PISTOL: sprite = Art.pistol()
+		Kind.MICRO_SMG: sprite = Art.micro_smg()
+		Kind.SHOTGUN: sprite = Art.shotgun()
+	var same_scale := held_scale(kind) * held_texture(kind).get_width() / sprite.get_width()
 	var span := Vector2(sprite.get_size()) * same_scale * Sprites.DISPLAY_SCALE
 	var at := -span / 2.0
 	var lift := -roundf(sin((toss_time / 0.21) * PI) * 12.0)

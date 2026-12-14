@@ -38,6 +38,7 @@ func _ready() -> void:
 		squad.append(node as Guard)
 	var all_guards: Array[Guard] = patrol + squad
 	_setup_combat(Floor.BOUNDS, Floor.ROOMS, all_guards)
+	hud.large_map.gates = _solid_rects($Gates)
 	hud.club_requested.connect(_open_club)
 	_prepare_station(0)
 	get_tree().paused = true
@@ -107,6 +108,7 @@ func _prepare_station(index: int) -> void:
 	blaster.spawn_item(Item.Kind.AMMO, Vector2(546, 186), 0, 12)
 	for i in gates.size():
 		gates[i].set_open(i < index)
+	hud.large_map.open_gates = index
 	if index <= 1:
 		for target in cover_targets:
 			target.reset()
@@ -163,7 +165,7 @@ func _update_targets(targets: Array[Target]) -> void:
 	elif station == 0:
 		hud.set_lesson("Сбей три мишени", "ЛКМ · стреляй, когда прицел на мишени.", count)
 	else:
-		hud.set_lesson("Обойди перегородку", "Смени позицию, чтобы увидеть вторую мишень.", count)
+		hud.set_lesson("Движущиеся мишени", "Следи за рельсами и обойди перегородку.", count)
 
 func _guard_defeated() -> void:
 	if station >= 2 and not waiting_for_entry:
@@ -192,6 +194,7 @@ func _current_guards() -> Array[Guard]:
 func _open_next(count: String) -> void:
 	waiting_for_entry = true
 	gates[station].set_open(true)
+	hud.large_map.open_gates = station + 1
 	Sound.play(gates[station], Sound.Cue.GATE)
 	hud.set_guard_alert(false)
 	hud.set_lesson("Дверь открыта", "Войди в следующий зал через светящийся проход.", count)

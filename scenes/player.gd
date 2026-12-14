@@ -20,6 +20,18 @@ var step_distance := 0.0
 var waiting_for_action := false
 var spawn_shot_requested := false
 var movement_released := true
+var camera_kick := Vector2.ZERO
+
+func _ready() -> void:
+	blaster.recoil_started.connect(_kick_camera)
+
+func _kick_camera(direction: Vector2, amount: float) -> void:
+	camera_kick = (camera_kick - direction * amount).limit_length(6.0)
+	camera.offset = camera_kick
+
+func reset_camera_kick() -> void:
+	camera_kick = Vector2.ZERO
+	camera.offset = Vector2.ZERO
 
 func wait_for_first_action() -> void:
 	waiting_for_action = true
@@ -45,6 +57,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _physics_process(delta: float) -> void:
+	if not camera_kick.is_zero_approx():
+		camera_kick = camera_kick.move_toward(Vector2.ZERO, delta * 39.0)
+		camera.offset = camera_kick
 	var direction := _move_direction()
 	var look_weight := 1.0 - exp(-10.0 * delta)
 	if waiting_for_action:

@@ -17,19 +17,52 @@ const PISTOL: Array[String] = [
 	".oddddddoo..............",
 	"oooooooooo..............",
 ]
-const HELD_PISTOL_ORIGIN := Vector2(10.2, -4.5)
-const HELD_PISTOL_MUZZLE := Vector2(30.3, 0)
+const HELD_PISTOL_ORIGIN := Vector2(11, -4.5)
+const HELD_PISTOL_MUZZLE := Vector2(32, 0)
 const HELD_KNIFE_SCALE := 0.92
 const HELD_PISTOL: Array[String] = [
-	"..oo............ooo..",
+	"..ooo...........oo...",
 	".ooooooooooooooooooo.",
-	".odddssssssssssslddo.",
-	"odllldsssssssssssldoo",
-	"oddooodssssssssssdoo.",
-	"odllldsssssssssssldoo",
-	".odddssssssssssslddo.",
+	".odssddssssssssssldo.",
+	"oolllddllllllsssslsoo",
+	"oddddoossssssdddabsdo",
+	"oodssddssssssddddsdoo",
+	".oddddddddddddddddoo.",
 	".ooooooooooooooooooo.",
-	"..oo............ooo..",
+	"..ooo...........oo...",
+]
+const HELD_MICRO: Array[String] = [
+	".....oooo......oooo.........",
+	"...oooooooooooooooooo.......",
+	".ooodssssdldldldldddoo..ooo.",
+	"oodllssssssssssssssdsooooooo",
+	"oddssdddoooddddddaaodllllsso",
+	"oddssddddddddddddddodsdddddo",
+	"ooddddddsdsdsdsdsdddoooooooo",
+	".oooooooooooooooooooo...ooo.",
+	".....oooo......oooo.........",
+]
+const HELD_SHOTGUN: Array[String] = [
+	"ooooooo.........ooooooooooo.............",
+	"ohhhhhooooooo..ooghhhhhhhoo..........oo.",
+	"ohhggggggooooooogagagagaggoooooooooooooo",
+	"ogggghgggodsllssllllllllllsllllllllllaso",
+	"oggggggggodsdddsssssssssssssssssssssssdo",
+	"oggggggggodddddddddddddddddddddddddddddo",
+	"ohgggggggooooooogagagagaggoooooooooooooo",
+	"ogggggooooooo..ooggggggggoo..........oo.",
+	"ooooooo.........ooooooooooo.............",
+]
+const FLAMER: Array[String] = [
+	"..oooooooooooooooooooo..........ooo",
+	".odbaaaaaaadbbbbbbaaaao........oabo",
+	"odlbllllaaldllllllaaaaooooooooooabo",
+	"odsbaaaaaaadsdddddsssdosllllllsoabo",
+	"oddddddddddddddddddssdossssssssoabo",
+	"oddddddddddddddddddssdoddddddddoabo",
+	"odsbbbbbbbbdsddddddssdooooooooooabo",
+	".odbaaaaaaadbbbbbbaaaao........oabo",
+	"..oooooooooooooooooooo..........ooo",
 ]
 
 const KNIFE: Array[String] = [
@@ -79,8 +112,28 @@ const PALETTE := {
 	"d": Color("#56627d"),
 	"g": Color("#785365"),
 	"h": Color("#b08178"),
-	"a": Color("#d3a376"),
+	"a": Color("#ffb358"),
+	"b": Color("#ff455e"),
 }
+
+static var held_micro_sprite: ImageTexture
+static var held_shotgun_sprite: ImageTexture
+static var flamer_sprite: ImageTexture
+
+static func held_micro() -> ImageTexture:
+	if held_micro_sprite == null:
+		held_micro_sprite = _make_texture(HELD_MICRO)
+	return held_micro_sprite
+
+static func held_shotgun() -> ImageTexture:
+	if held_shotgun_sprite == null:
+		held_shotgun_sprite = _make_texture(HELD_SHOTGUN)
+	return held_shotgun_sprite
+
+static func flamer() -> ImageTexture:
+	if flamer_sprite == null:
+		flamer_sprite = _make_texture(FLAMER)
+	return flamer_sprite
 
 static var pistol_sprite: ImageTexture
 static var held_pistol_sprite: ImageTexture

@@ -10,11 +10,24 @@ const GREEN := Color("#a4dbad")
 const BOARD := Color("#dfbf8d")
 
 @export var number: int = 1
+@export var travel := 0.0
+@onready var start := position
+var elapsed := 0.0
 var active := false
 var knocked_down := false
 var pulse := 0.0
 
+func _ready() -> void:
+	set_physics_process(false)
+
+func _physics_process(delta: float) -> void:
+	elapsed += delta
+	position.y = start.y + roundf(travel * sin(elapsed * (1.3 if number == 1 else -1.6)))
+
 func reset() -> void:
+	set_physics_process(false)
+	elapsed = 0.0
+	position = start
 	pulse = 0.0
 	knocked_down = false
 	active = false
@@ -23,17 +36,20 @@ func reset() -> void:
 
 func set_active(enabled: bool) -> void:
 	active = enabled
+	set_physics_process(enabled and travel > 0.0 and not knocked_down)
 	queue_redraw()
 
-func receive_shot() -> void:
+func receive_shot() -> bool:
 	if not active or knocked_down:
-		return
+		return false
 	knocked_down = true
+	set_physics_process(false)
 	pulse = 0.36
 	Sound.play(self, Sound.Cue.TARGET)
 	set_deferred("collision_layer", 0)
 	queue_redraw()
 	hit.emit(self)
+	return true
 
 func _process(delta: float) -> void:
 	if pulse > 0.0:

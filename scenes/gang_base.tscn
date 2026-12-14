@@ -1,0 +1,649 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/open_arena.gd" id="Arena"]
+[ext_resource type="Script" path="res://scripts/gang_base_floor.gd" id="Floor"]
+[ext_resource type="Script" path="res://scripts/gang_base_fixture.gd" id="Fixture"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="Player"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="HUD"]
+[ext_resource type="PackedScene" path="res://scenes/warehouse_guard.tscn" id="Guard"]
+[ext_resource type="Script" path="res://scripts/music_track.gd" id="Track"]
+[ext_resource type="AudioStream" path="res://assets/audio/gang_base_theme.wav" id="BaseTheme"]
+
+[sub_resource type="RectangleShape2D" id="Box2160x24"]
+size = Vector2(2160, 24)
+
+[sub_resource type="RectangleShape2D" id="Box24x1248"]
+size = Vector2(24, 1248)
+
+[sub_resource type="RectangleShape2D" id="Box228x24"]
+size = Vector2(228, 24)
+
+[sub_resource type="RectangleShape2D" id="Box24x228"]
+size = Vector2(24, 228)
+
+[sub_resource type="RectangleShape2D" id="Box24x456"]
+size = Vector2(24, 456)
+
+[sub_resource type="RectangleShape2D" id="Box24x180"]
+size = Vector2(24, 180)
+
+[sub_resource type="RectangleShape2D" id="Box24x96"]
+size = Vector2(24, 96)
+
+[sub_resource type="RectangleShape2D" id="Box24x144"]
+size = Vector2(24, 144)
+
+[sub_resource type="RectangleShape2D" id="Box192x72"]
+size = Vector2(192, 72)
+
+[sub_resource type="RectangleShape2D" id="Box144x72"]
+size = Vector2(144, 72)
+
+[sub_resource type="RectangleShape2D" id="Box216x72"]
+size = Vector2(216, 72)
+
+[sub_resource type="RectangleShape2D" id="Box120x96"]
+size = Vector2(120, 96)
+
+[sub_resource type="RectangleShape2D" id="Box144x168"]
+size = Vector2(144, 168)
+
+[sub_resource type="RectangleShape2D" id="Box168x72"]
+size = Vector2(168, 72)
+
+[sub_resource type="RectangleShape2D" id="Box192x96"]
+size = Vector2(192, 96)
+
+[sub_resource type="RectangleShape2D" id="Box240x96"]
+size = Vector2(240, 96)
+
+[sub_resource type="RectangleShape2D" id="Box96x96"]
+size = Vector2(96, 96)
+
+[sub_resource type="RectangleShape2D" id="Box96x72"]
+size = Vector2(96, 72)
+
+[sub_resource type="RectangleShape2D" id="Box120x72"]
+size = Vector2(120, 72)
+
+[sub_resource type="RectangleShape2D" id="Box144x48"]
+size = Vector2(144, 48)
+
+[sub_resource type="RectangleShape2D" id="Box216x48"]
+size = Vector2(216, 48)
+
+[sub_resource type="RectangleShape2D" id="Box192x48"]
+size = Vector2(192, 48)
+
+[sub_resource type="RectangleShape2D" id="Box72x144"]
+size = Vector2(72, 144)
+
+[node name="GangBase" type="Node2D"]
+script = ExtResource("Arena")
+location = "БАЗА БАНДЫ"
+objective_title = "Зачисти базу"
+exit_hint = "Запасная дверь в правом верхнем углу."
+spawn = Vector2(-960, 504)
+ammo_positions = PackedVector2Array(-960, 408, -672, -120, -48, -504, 48, 576, 600, 288, 816, -504)
+
+[node name="Floor" type="Node2D" parent="."]
+z_index = -1
+script = ExtResource("Floor")
+
+[node name="Walls" type="Node2D" parent="."]
+
+[node name="North" type="StaticBody2D" parent="Walls"]
+position = Vector2(0, -636)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/North"]
+shape = SubResource("Box2160x24")
+
+[node name="South" type="StaticBody2D" parent="Walls"]
+position = Vector2(0, 636)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/South"]
+shape = SubResource("Box2160x24")
+
+[node name="West" type="StaticBody2D" parent="Walls"]
+position = Vector2(-1068, 0)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/West"]
+shape = SubResource("Box24x1248")
+
+[node name="East" type="StaticBody2D" parent="Walls"]
+position = Vector2(1068, 0)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/East"]
+shape = SubResource("Box24x1248")
+
+[node name="WestPartition" type="StaticBody2D" parent="Walls"]
+position = Vector2(-942, 0)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/WestPartition"]
+shape = SubResource("Box228x24")
+
+[node name="WestPartitionInner" type="StaticBody2D" parent="Walls"]
+position = Vector2(-546, 0)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/WestPartitionInner"]
+shape = SubResource("Box228x24")
+
+[node name="EastPartitionInner" type="StaticBody2D" parent="Walls"]
+position = Vector2(546, 0)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/EastPartitionInner"]
+shape = SubResource("Box228x24")
+
+[node name="EastPartition" type="StaticBody2D" parent="Walls"]
+position = Vector2(942, 0)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/EastPartition"]
+shape = SubResource("Box228x24")
+
+[node name="WestSpineNorth" type="StaticBody2D" parent="Walls"]
+position = Vector2(-420, -510)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/WestSpineNorth"]
+shape = SubResource("Box24x228")
+
+[node name="WestSpineCenter" type="StaticBody2D" parent="Walls"]
+position = Vector2(-420, 0)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/WestSpineCenter"]
+shape = SubResource("Box24x456")
+
+[node name="WestSpineSouth" type="StaticBody2D" parent="Walls"]
+position = Vector2(-420, 510)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/WestSpineSouth"]
+shape = SubResource("Box24x228")
+
+[node name="EastSpineNorth" type="StaticBody2D" parent="Walls"]
+position = Vector2(420, -510)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/EastSpineNorth"]
+shape = SubResource("Box24x228")
+
+[node name="EastSpineCenter" type="StaticBody2D" parent="Walls"]
+position = Vector2(420, 0)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/EastSpineCenter"]
+shape = SubResource("Box24x456")
+
+[node name="EastSpineSouth" type="StaticBody2D" parent="Walls"]
+position = Vector2(420, 510)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/EastSpineSouth"]
+shape = SubResource("Box24x228")
+
+[node name="WarehouseNorthBaffle" type="StaticBody2D" parent="Walls"]
+position = Vector2(300, -534)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/WarehouseNorthBaffle"]
+shape = SubResource("Box24x180")
+
+[node name="PackingBaffle" type="StaticBody2D" parent="Walls"]
+position = Vector2(84, -24)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/PackingBaffle"]
+shape = SubResource("Box24x96")
+
+[node name="ArmoryBaffle" type="StaticBody2D" parent="Walls"]
+position = Vector2(852, 84)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/ArmoryBaffle"]
+shape = SubResource("Box24x144")
+
+[node name="OfficeBaffle" type="StaticBody2D" parent="Walls"]
+position = Vector2(852, -84)
+script = ExtResource("Fixture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/OfficeBaffle"]
+shape = SubResource("Box24x144")
+
+[node name="Cover" type="Node2D" parent="."]
+
+[node name="GarageCar" type="StaticBody2D" parent="Cover"]
+position = Vector2(-792, 504)
+script = ExtResource("Fixture")
+kind = 4
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/GarageCar"]
+shape = SubResource("Box192x72")
+
+[node name="GarageWorkbench" type="StaticBody2D" parent="Cover"]
+position = Vector2(-576, 264)
+script = ExtResource("Fixture")
+kind = 3
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/GarageWorkbench"]
+shape = SubResource("Box144x72")
+
+[node name="NorthShelves" type="StaticBody2D" parent="Cover"]
+position = Vector2(-888, -432)
+script = ExtResource("Fixture")
+kind = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/NorthShelves"]
+shape = SubResource("Box216x72")
+
+[node name="SouthShelves" type="StaticBody2D" parent="Cover"]
+position = Vector2(-888, -240)
+script = ExtResource("Fixture")
+kind = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/SouthShelves"]
+shape = SubResource("Box216x72")
+
+[node name="StoreCrates" type="StaticBody2D" parent="Cover"]
+position = Vector2(-552, -504)
+script = ExtResource("Fixture")
+kind = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/StoreCrates"]
+shape = SubResource("Box120x96")
+
+[node name="WestPallets" type="StaticBody2D" parent="Cover"]
+position = Vector2(-192, -300)
+script = ExtResource("Fixture")
+kind = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/WestPallets"]
+shape = SubResource("Box144x168")
+
+[node name="EastPallets" type="StaticBody2D" parent="Cover"]
+position = Vector2(192, -300)
+script = ExtResource("Fixture")
+kind = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/EastPallets"]
+shape = SubResource("Box144x168")
+
+[node name="PackingBench" type="StaticBody2D" parent="Cover"]
+position = Vector2(0, -108)
+script = ExtResource("Fixture")
+kind = 3
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/PackingBench"]
+shape = SubResource("Box192x72")
+
+[node name="SpareParts" type="StaticBody2D" parent="Cover"]
+position = Vector2(-204, 120)
+script = ExtResource("Fixture")
+kind = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/SpareParts"]
+shape = SubResource("Box168x72")
+
+[node name="AmmoCrates" type="StaticBody2D" parent="Cover"]
+position = Vector2(204, 120)
+script = ExtResource("Fixture")
+kind = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/AmmoCrates"]
+shape = SubResource("Box168x72")
+
+[node name="StockShelves" type="StaticBody2D" parent="Cover"]
+position = Vector2(-72, 360)
+script = ExtResource("Fixture")
+kind = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/StockShelves"]
+shape = SubResource("Box192x96")
+
+[node name="SecondCar" type="StaticBody2D" parent="Cover"]
+position = Vector2(192, 504)
+script = ExtResource("Fixture")
+kind = 4
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/SecondCar"]
+shape = SubResource("Box192x72")
+
+[node name="ArmoryBench" type="StaticBody2D" parent="Cover"]
+position = Vector2(552, 168)
+script = ExtResource("Fixture")
+kind = 3
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/ArmoryBench"]
+shape = SubResource("Box144x72")
+
+[node name="ArmoryLockers" type="StaticBody2D" parent="Cover"]
+position = Vector2(864, 360)
+script = ExtResource("Fixture")
+kind = 5
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/ArmoryLockers"]
+shape = SubResource("Box192x72")
+
+[node name="ArmoryShelves" type="StaticBody2D" parent="Cover"]
+position = Vector2(600, 528)
+script = ExtResource("Fixture")
+kind = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/ArmoryShelves"]
+shape = SubResource("Box144x72")
+
+[node name="OfficeDesk" type="StaticBody2D" parent="Cover"]
+position = Vector2(816, -336)
+script = ExtResource("Fixture")
+kind = 6
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/OfficeDesk"]
+shape = SubResource("Box240x96")
+
+[node name="FilingLockers" type="StaticBody2D" parent="Cover"]
+position = Vector2(552, -504)
+script = ExtResource("Fixture")
+kind = 5
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/FilingLockers"]
+shape = SubResource("Box120x96")
+
+[node name="OfficeCrates" type="StaticBody2D" parent="Cover"]
+position = Vector2(1008, -120)
+script = ExtResource("Fixture")
+kind = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/OfficeCrates"]
+shape = SubResource("Box96x96")
+
+[node name="GarageCabinets" type="StaticBody2D" parent="Cover"]
+position = Vector2(-1008, 264)
+script = ExtResource("Fixture")
+kind = 5
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/GarageCabinets"]
+shape = SubResource("Box96x72")
+
+[node name="GarageToolCart" type="StaticBody2D" parent="Cover"]
+position = Vector2(-792, 264)
+script = ExtResource("Fixture")
+kind = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/GarageToolCart"]
+shape = SubResource("Box120x72")
+
+[node name="GaragePartsRack" type="StaticBody2D" parent="Cover"]
+position = Vector2(-552, 504)
+script = ExtResource("Fixture")
+kind = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/GaragePartsRack"]
+shape = SubResource("Box120x72")
+
+[node name="GarageRepairBench" type="StaticBody2D" parent="Cover"]
+position = Vector2(-984, 96)
+script = ExtResource("Fixture")
+kind = 3
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/GarageRepairBench"]
+shape = SubResource("Box144x48")
+
+[node name="StoreWallCrates" type="StaticBody2D" parent="Cover"]
+position = Vector2(-1008, -108)
+script = ExtResource("Fixture")
+kind = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/StoreWallCrates"]
+shape = SubResource("Box96x72")
+
+[node name="StorePackingShelf" type="StaticBody2D" parent="Cover"]
+position = Vector2(-888, -600)
+script = ExtResource("Fixture")
+kind = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/StorePackingShelf"]
+shape = SubResource("Box216x48")
+
+[node name="StorePartsCabinet" type="StaticBody2D" parent="Cover"]
+position = Vector2(-552, -180)
+script = ExtResource("Fixture")
+kind = 5
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/StorePartsCabinet"]
+shape = SubResource("Box120x72")
+
+[node name="WarehouseNorthCases" type="StaticBody2D" parent="Cover"]
+position = Vector2(0, -600)
+script = ExtResource("Fixture")
+kind = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/WarehouseNorthCases"]
+shape = SubResource("Box192x48")
+
+[node name="WarehouseWallShelves" type="StaticBody2D" parent="Cover"]
+position = Vector2(-372, -108)
+script = ExtResource("Fixture")
+kind = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/WarehouseWallShelves"]
+shape = SubResource("Box72x144")
+
+[node name="LoadingPallet" type="StaticBody2D" parent="Cover"]
+position = Vector2(-288, 504)
+script = ExtResource("Fixture")
+kind = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/LoadingPallet"]
+shape = SubResource("Box96x72")
+
+[node name="LoadingSideCases" type="StaticBody2D" parent="Cover"]
+position = Vector2(360, -108)
+script = ExtResource("Fixture")
+kind = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/LoadingSideCases"]
+shape = SubResource("Box96x72")
+
+[node name="LoadingCrateStack" type="StaticBody2D" parent="Cover"]
+position = Vector2(-48, 504)
+script = ExtResource("Fixture")
+kind = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/LoadingCrateStack"]
+shape = SubResource("Box96x72")
+
+[node name="ArmoryCornerLockers" type="StaticBody2D" parent="Cover"]
+position = Vector2(984, 36)
+script = ExtResource("Fixture")
+kind = 5
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/ArmoryCornerLockers"]
+shape = SubResource("Box144x48")
+
+[node name="ArmoryFrontCases" type="StaticBody2D" parent="Cover"]
+position = Vector2(552, 36)
+script = ExtResource("Fixture")
+kind = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/ArmoryFrontCases"]
+shape = SubResource("Box144x48")
+
+[node name="ArmoryRearRack" type="StaticBody2D" parent="Cover"]
+position = Vector2(936, 528)
+script = ExtResource("Fixture")
+kind = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/ArmoryRearRack"]
+shape = SubResource("Box144x72")
+
+[node name="ArmoryWallCabinet" type="StaticBody2D" parent="Cover"]
+position = Vector2(1008, 168)
+script = ExtResource("Fixture")
+kind = 5
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/ArmoryWallCabinet"]
+shape = SubResource("Box96x72")
+
+[node name="OfficeFiles" type="StaticBody2D" parent="Cover"]
+position = Vector2(744, -600)
+script = ExtResource("Fixture")
+kind = 5
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/OfficeFiles"]
+shape = SubResource("Box144x48")
+
+[node name="OfficeSideTable" type="StaticBody2D" parent="Cover"]
+position = Vector2(552, -336)
+script = ExtResource("Fixture")
+kind = 3
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/OfficeSideTable"]
+shape = SubResource("Box120x72")
+
+[node name="OfficeWallCabinet" type="StaticBody2D" parent="Cover"]
+position = Vector2(492, -168)
+script = ExtResource("Fixture")
+kind = 5
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Cover/OfficeWallCabinet"]
+shape = SubResource("Box120x72")
+
+[node name="Guards" type="Node2D" parent="."]
+
+[node name="EntryKnife" parent="Guards" instance=ExtResource("Guard")]
+position = Vector2(-818, 350)
+route = PackedVector2Array(-952, 350, -949, 175, -814, 141)
+weapon = 1
+outfit = 4
+complexion = 1
+
+[node name="EntryHeavy" parent="Guards" instance=ExtResource("Guard")]
+position = Vector2(-570, 116)
+route = PackedVector2Array(-675, 117, -745, 172, -706, 225)
+weapon = 6
+outfit = 7
+complexion = 2
+hits_to_defeat = 3
+
+[node name="StorePistol" parent="Guards" instance=ExtResource("Guard")]
+position = Vector2(-981, -332)
+route = PackedVector2Array(-720, -336, -720, -528, -936, -528)
+weapon = 2
+outfit = 6
+complexion = 2
+
+[node name="StoreHeavy" parent="Guards" instance=ExtResource("Guard")]
+position = Vector2(-650, -395)
+route = PackedVector2Array(-708, -375, -571, -320, -568, -237)
+weapon = 6
+outfit = 7
+complexion = 1
+hits_to_defeat = 3
+
+[node name="WarehouseMicro" parent="Guards" instance=ExtResource("Guard")]
+position = Vector2(-300, -466)
+route = PackedVector2Array(-276, -520, -108, -520, 11, -495)
+weapon = 4
+outfit = 5
+complexion = 0
+
+[node name="WarehouseHeavy" parent="Guards" instance=ExtResource("Guard")]
+position = Vector2(24, -312)
+route = PackedVector2Array(31, -467, 52, -195, -16, -186)
+weapon = 6
+outfit = 7
+complexion = 0
+hits_to_defeat = 3
+
+[node name="LoadingPistol" parent="Guards" instance=ExtResource("Guard")]
+position = Vector2(-18, 106)
+route = PackedVector2Array(66, 85, 101, 227, -16, 238)
+weapon = 2
+outfit = 3
+complexion = 0
+
+[node name="YardKnife" parent="Guards" instance=ExtResource("Guard")]
+position = Vector2(-288, 408)
+route = PackedVector2Array(-302, 327, -282, 230, -306, 175)
+weapon = 1
+outfit = 6
+complexion = 2
+
+[node name="ArmoryMicro" parent="Guards" instance=ExtResource("Guard")]
+position = Vector2(744, 216)
+route = PackedVector2Array(744, 144, 744, 240, 960, 240)
+weapon = 4
+outfit = 8
+complexion = 2
+
+[node name="ArmoryPistol" parent="Guards" instance=ExtResource("Guard")]
+position = Vector2(816, 456)
+route = PackedVector2Array(842, 481, 762, 442, 740, 379)
+weapon = 2
+outfit = 5
+complexion = 1
+
+[node name="OfficeKnife" parent="Guards" instance=ExtResource("Guard")]
+position = Vector2(624, -192)
+route = PackedVector2Array(710, -174, 790, -174, 834, -239)
+weapon = 1
+outfit = 4
+complexion = 2
+
+[node name="OfficeHeavy" parent="Guards" instance=ExtResource("Guard")]
+position = Vector2(768, -216)
+route = PackedVector2Array(801, -236, 686, -219, 658, -126)
+weapon = 6
+outfit = 7
+complexion = 2
+hits_to_defeat = 3
+
+[node name="StoreBackup" parent="Guards" instance=ExtResource("Guard")]
+position = Vector2(-888, -120)
+route = PackedVector2Array(-744, -120, -744, -336, -888, -336)
+weapon = 4
+outfit = 8
+complexion = 1
+
+[node name="NorthPatrol" parent="Guards" instance=ExtResource("Guard")]
+position = Vector2(192, -504)
+route = PackedVector2Array(72, -504, 72, -216, 288, -192)
+weapon = 5
+outfit = 3
+complexion = 2
+
+[node name="LoadingBackup" parent="Guards" instance=ExtResource("Guard")]
+position = Vector2(288, 312)
+route = PackedVector2Array(144, 312, 72, 240, 312, 240)
+weapon = 4
+outfit = 5
+complexion = 1
+
+[node name="OfficeBackup" parent="Guards" instance=ExtResource("Guard")]
+position = Vector2(888, -480)
+route = PackedVector2Array(672, -480, 648, -288, 576, -240)
+weapon = 2
+outfit = 8
+complexion = 2
+
+[node name="Pickups" type="Node2D" parent="."]
+
+[node name="Player" parent="." instance=ExtResource("Player")]
+position = Vector2(-960, 504)
+
+[node name="HUD" parent="." instance=ExtResource("HUD")]
+
+[node name="BaseMusic" type="AudioStreamPlayer" parent="."]
+process_mode = 3
+stream = ExtResource("BaseTheme")
+bus = &"Music"
+script = ExtResource("Track")
+level_db = -12.0

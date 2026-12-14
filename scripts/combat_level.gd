@@ -16,14 +16,15 @@ func _setup_combat(bounds: Rect2, rooms: Array[Rect2], guards: Array[Guard], loc
 	camera.limit_top = int(bounds.position.y)
 	camera.limit_right = int(bounds.end.x)
 	camera.limit_bottom = int(bounds.end.y)
-	var solids := _solid_rects($Walls) + _solid_rects($Cover)
-	var navigation := _build_navigation(bounds, solids)
+	var walls := _solid_rects($Walls)
+	var cover := _solid_rects($Cover)
+	var navigation := _build_navigation(bounds, walls + cover)
 	for guard in guards:
 		guard.setup(player, navigation)
 		guard.caught_player.connect(_on_player_caught)
 		guard.disabled.connect(_on_guard_disabled)
 	blaster.shot_fired.connect(_on_player_shot.bind(guards))
-	hud.setup(bounds, solids, rooms, location)
+	hud.setup(bounds, walls, cover, rooms, location)
 	hud.start_requested.connect(_resume)
 	hud.resume_requested.connect(_resume)
 	hud.restart_requested.connect(_restart_level)
@@ -37,6 +38,9 @@ func _update_combat_hud() -> void:
 
 func _reset_player(spawn: Vector2, loadout: Item.Kind) -> void:
 	player.clear_respawn_wait()
+	player.reset_camera_kick()
+	for effect in get_tree().get_nodes_in_group(&"gunfire_effect"):
+		effect.queue_free()
 	for item in $Pickups.get_children():
 		item.queue_free()
 	blaster.reset_loadout(loadout)
@@ -73,6 +77,7 @@ func _respawn() -> void:
 
 func _pause() -> void:
 	blaster.clear_requests()
+	player.reset_camera_kick()
 	player.process_mode = Node.PROCESS_MODE_INHERIT
 	get_tree().paused = true
 	hud.show_pause()
@@ -97,8 +102,8 @@ func _solid_rects(group: Node2D) -> Array[Rect2]:
 	var areas: Array[Rect2] = []
 	for body in group.get_children():
 		var collider := body.get_node("CollisionShape2D") as CollisionShape2D
-		var area := collider.shape.get_rect()
-		area.position += collider.global_position
+		var shape_transform := global_transform.affine_inverse() * collider.global_transform
+		var area := shape_transform * collider.shape.get_rect()
 		areas.append(area)
 	return areas
 

@@ -6,7 +6,7 @@ signal restart_requested
 signal quit_requested
 signal pause_requested
 signal club_requested
-signal menu_requested
+signal arena_continue_requested
 
 const TitleBackdrop = preload("res://ui/title_backdrop.gd")
 const Item = preload("res://scripts/ground_pickup.gd")
@@ -21,11 +21,21 @@ const MUTED := Color("#d9c4b5")
 var ui := Control.new()
 var play_ui := Control.new()
 var overlay := Control.new()
+var result_ui := Control.new()
+var settings_ui := Control.new()
 var title_ui := Control.new()
 var title_start: Button
+var title_settings: Button
+var pause_settings: Button
+var master_slider: HSlider
+var music_slider: HSlider
+var fullscreen_toggle: CheckButton
+var settings_return_view := "title"
 var display_font := SystemFont.new()
 var large_map = MapView.new()
 var objective: Label
+var weapon_card: PanelContainer
+var weapon_raised := false
 var equipment: Label
 var ammo: Label
 var equipment_hint: Label
@@ -41,10 +51,14 @@ var briefing: Label
 var description: Label
 var primary: Button
 var secondary: Button
+var result_title: Label
+var result_detail: Label
+var result_continue: Button
+var result_retry: Button
 var view := "title"
 var level_name := "ПОЛИГОН"
 
-func setup(bounds: Rect2, walls: Array[Rect2], rooms: Array[Rect2], location := "ПОЛИГОН") -> void:
+func setup(bounds: Rect2, walls: Array[Rect2], cover: Array[Rect2], rooms: Array[Rect2], location := "ПОЛИГОН") -> void:
 	level_name = location
 	display_font.font_names = PackedStringArray(["Consolas", "Cascadia Mono", "Arial"])
 	display_font.font_weight = 650
@@ -53,12 +67,17 @@ func setup(bounds: Rect2, walls: Array[Rect2], rooms: Array[Rect2], location := 
 	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_mount(play_ui, ui, Rect2(0, 0, 1280, 720))
 	_mount(overlay, ui, Rect2(0, 0, 1280, 720))
+	_mount(result_ui, ui, Rect2(0, 0, 1280, 720))
 	_mount(title_ui, ui, Rect2(0, 0, 1280, 720))
+	_mount(settings_ui, ui, Rect2(0, 0, 1280, 720))
 	_build_title()
 	_build_play_ui()
 	_build_overlay()
+	_build_result()
+	_build_settings()
 	large_map.bounds = bounds
 	large_map.walls = walls
+	large_map.cover = cover
 	large_map.rooms = rooms
 
 func set_station(index: int) -> void:
@@ -98,6 +117,13 @@ func set_equipment(kind: Item.Kind, loaded: int, spare: int, reload_left: float,
 
 func set_player(position_on_map: Vector2) -> void:
 	large_map.player_position = position_on_map
+	# Keep the counter clear of the player when the camera reaches a corner.
+	var screen_pos := play_ui.get_global_transform_with_canvas().affine_inverse() * (get_viewport().get_canvas_transform() * position_on_map)
+	var normal := Rect2(Vector2(1261, 702) - weapon_card.size, weapon_card.size)
+	var raise_card := normal.grow(104.0 if weapon_raised else 72.0).has_point(screen_pos)
+	if raise_card != weapon_raised:
+		weapon_raised = raise_card
+		_place_weapon_card()
 	if overlay.visible:
 		large_map.queue_redraw()
 
@@ -105,6 +131,7 @@ func show_title() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	view = "title"
 	overlay.hide()
+	result_ui.hide()
 	play_ui.hide()
 	title_ui.show()
 	title_start.grab_focus()
@@ -128,16 +155,20 @@ func flash_respawn() -> void:
 	respawn_tween.tween_callback(respawn_flash.hide)
 
 func show_complete() -> void:
-	_show_overlay("warehouse_complete", "Полигон пройден", "Следующая локация — ночной клуб «Контур».", "В клуб", "Пройти ещё раз")
+	_show_result("warehouse_complete", "Полигон пройден", "Дальше — ночной клуб «Контур».", "В клуб", "Повторить полигон")
 
 func show_club_complete() -> void:
-	_show_overlay("club_complete", "Клуб пройден", "Охрана осталась позади. Ты вышел через служебный выход.", "В главное меню", "Повторить клуб")
+	_show_result("arena_complete", "Клуб зачищен", "Осталась база банды.", "На базу", "Повторить клуб")
+
+func show_final_complete() -> void:
+	_show_result("arena_complete", "Смена окончена", "База банды зачищена. Все три локации пройдены.", "В главное меню", "Повторить базу")
 
 func show_play() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 	view = "play"
 	title_ui.hide()
 	overlay.hide()
+	result_ui.hide()
 	play_ui.show()
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -148,6 +179,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			show_title()
 		elif view == "pause":
 			resume_requested.emit()
+		elif view == "settings":
+			_close_settings()
 		get_viewport().set_input_as_handled()
 
 func _build_play_ui() -> void:
@@ -167,7 +200,8 @@ func _build_play_ui() -> void:
 	guard_alert.hide()
 	lesson_hint = _label(mission, Rect2(), "", 13, MUTED)
 
-	var weapon_card := _hud_card(Vector2(1261, 702), Vector2.ONE)
+	weapon_card = _hud_card(Vector2(1261, 702), Vector2.ONE)
+	weapon_card.minimum_size_changed.connect(_place_weapon_card)
 	var weapon_info := VBoxContainer.new()
 	_mount(weapon_info, weapon_card, Rect2())
 	weapon_info.add_theme_constant_override("separation", 2)
@@ -187,6 +221,9 @@ func _build_play_ui() -> void:
 	respawn_prompt = _hud_card(Vector2(640, 663), Vector2(0.5, 1.0))
 	_label(respawn_prompt, Rect2(), "Мышь · осмотреться    WASD / ЛКМ · начать", 13, PAPER)
 	respawn_prompt.hide()
+
+func _place_weapon_card() -> void:
+	weapon_card.position = Vector2(1261 - weapon_card.size.x, 18 if weapon_raised else 702 - weapon_card.size.y)
 
 func _hud_card(pin: Vector2, alignment: Vector2) -> PanelContainer:
 	var card := PanelContainer.new()
@@ -210,18 +247,20 @@ func _build_title() -> void:
 	_panel(title_ui, Rect2(80, 377, 43, 3), Color("#ef9a98"))
 	_label(title_ui, Rect2(138, 365, 390, 26), "НОЧНАЯ СМЕНА / ПОЛИГОН", 18, Color("#f5c5aa"))
 	title_start = _title_button(435, "Начать обучение", true)
-	var club := _title_button(496, "Ночной клуб", false)
-	var plan := _title_button(557, "План полигона", false)
-	var quit := _title_button(618, "Выйти", false)
+	var club := _title_button(490, "Ночной клуб", false)
+	var plan := _title_button(545, "План полигона", false)
+	title_settings = _title_button(600, "Настройки", false)
+	var quit := _title_button(655, "Выйти", false)
 	title_start.pressed.connect(func() -> void: start_requested.emit())
 	club.pressed.connect(func() -> void: club_requested.emit())
 	plan.pressed.connect(func() -> void:
 		_show_overlay("map", "План полигона", "Четыре зала: прицеливание, стрельба из-за укрытий и два боя с охраной.", "Назад в меню", "")
 	)
+	title_settings.pressed.connect(_open_settings)
 	quit.pressed.connect(func() -> void: quit_requested.emit())
 
 func _title_button(top: float, value: String, bright: bool) -> Button:
-	var button := _button(title_ui, Rect2(80, top, 320, 54), value, bright)
+	var button := _button(title_ui, Rect2(80, top, 320, 48), value, bright)
 	button.add_theme_font_size_override("font_size", 23)
 	button.add_theme_color_override("font_hover_color", INK)
 	button.add_theme_stylebox_override("normal", _style(Color("#f0bd90") if bright else Color("#3d2d43"), Color("#bc8288")))
@@ -242,24 +281,153 @@ func _build_overlay() -> void:
 	primary = _button(overlay, Rect2(84, 400, 286, 58), "", true)
 	secondary = _button(overlay, Rect2(84, 473, 286, 49), "", false)
 	var quit := _button(overlay, Rect2(84, 594, 150, 43), "Выйти", false)
+	pause_settings = _button(overlay, Rect2(250, 594, 162, 43), "Настройки", false)
+	pause_settings.pressed.connect(_open_settings)
 	primary.pressed.connect(_activate_primary)
 	secondary.pressed.connect(func() -> void: restart_requested.emit())
 	quit.pressed.connect(func() -> void: quit_requested.emit())
 	_panel(overlay, Rect2(618, 182, 568, 335), CARD, Color("#9a6e77"))
 	_label(overlay, Rect2(644, 202, 272, 29), "ПЛАН ЛОКАЦИИ", 15, MINT)
-	_mount(large_map, overlay, Rect2(643, 242, 518, 215))
-	_label(overlay, Rect2(644, 468, 508, 30), "●  Ты                 ▣  Текущий зал", 15, MUTED)
+	_mount(large_map, overlay, Rect2(642, 236, 520, 232))
+	_label(overlay, Rect2(644, 476, 508, 24), "● Ты    ▣ Зона    ▬ Стена    ▪ Укрытие", 14, MUTED)
+
+func _build_result() -> void:
+	var shade := Gradient.new()
+	shade.offsets = PackedFloat32Array([0.0, 0.53, 1.0])
+	shade.colors = PackedColorArray([
+		Color("#190e22ed"), Color("#1b1127bd"), Color("#2f133d48"),
+	])
+	var texture := GradientTexture2D.new()
+	texture.gradient = shade
+	texture.height = 1
+	var veil := TextureRect.new()
+	veil.texture = texture
+	veil.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_mount(veil, result_ui, Rect2(0, 0, 1280, 720))
+
+	var card := Panel.new()
+	_mount(card, result_ui, Rect2(88, 192, 612, 336))
+	card.add_theme_stylebox_override("panel", _style(Color("#20182a"), Color("#624964")))
+	var accent := ColorRect.new()
+	accent.color = MINT
+	_mount(accent, card, Rect2(0, 0, 138, 4))
+
+	result_title = _label(card, Rect2(32, 45, 548, 70), "", 48, PAPER)
+	result_detail = _label(card, Rect2(34, 121, 542, 46), "", 19, MUTED)
+	result_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	result_continue = _button(card, Rect2(32, 192, 244, 56), "", true)
+	result_retry = _button(card, Rect2(294, 192, 286, 56), "", false)
+	result_retry.add_theme_stylebox_override("normal", _style(Color("#2c2137"), Color("#786279")))
+	var quit := _button(card, Rect2(32, 271, 198, 39), "Выйти из игры", false)
+	quit.add_theme_stylebox_override("normal", _style(Color.TRANSPARENT, Color.TRANSPARENT))
+	quit.add_theme_font_size_override("font_size", 15)
+	quit.add_theme_color_override("font_color", MUTED)
+	result_continue.pressed.connect(_activate_primary)
+	result_retry.pressed.connect(func() -> void: restart_requested.emit())
+	quit.pressed.connect(func() -> void: quit_requested.emit())
+	result_continue.focus_neighbor_right = result_continue.get_path_to(result_retry)
+	result_retry.focus_neighbor_left = result_retry.get_path_to(result_continue)
+	result_continue.focus_neighbor_bottom = result_continue.get_path_to(quit)
+	result_retry.focus_neighbor_bottom = result_retry.get_path_to(quit)
+	quit.focus_neighbor_top = quit.get_path_to(result_continue)
+	result_ui.hide()
+
+func _show_result(mode: String, title: String, detail: String, action: String, retry: String) -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	view = mode
+	title_ui.hide()
+	play_ui.hide()
+	overlay.hide()
+	result_title.text = title
+	result_detail.text = detail
+	result_continue.text = action
+	result_retry.text = retry
+	result_ui.show()
+	result_continue.grab_focus()
+
+func _build_settings() -> void:
+	_panel(settings_ui, Rect2(0, 0, 1280, 720), Color("#1a1125c7"))
+	var card := Panel.new()
+	_mount(card, settings_ui, Rect2(363, 162, 554, 396))
+	card.add_theme_stylebox_override("panel", _style(Color("#221a2d"), Color("#786279")))
+	var accent := ColorRect.new()
+	accent.color = MINT
+	_mount(accent, card, Rect2(0, 0, 116, 4))
+	_label(card, Rect2(32, 22, 490, 60), "Настройки", 38, PAPER)
+	master_slider = _volume_slider(card, 99, "Общая громкость", GameSettings.master_volume, GameSettings.set_master_volume)
+	music_slider = _volume_slider(card, 174, "Громкость музыки", GameSettings.music_volume, GameSettings.set_music_volume)
+
+	fullscreen_toggle = CheckButton.new()
+	fullscreen_toggle.text = "Полноэкранный режим"
+	fullscreen_toggle.button_pressed = GameSettings.fullscreen
+	fullscreen_toggle.add_theme_font_override("font", display_font)
+	fullscreen_toggle.add_theme_font_size_override("font_size", 18)
+	fullscreen_toggle.add_theme_color_override("font_color", PAPER)
+	_mount(fullscreen_toggle, card, Rect2(32, 249, 490, 42))
+	fullscreen_toggle.mouse_filter = Control.MOUSE_FILTER_STOP
+	fullscreen_toggle.toggled.connect(GameSettings.set_fullscreen)
+	var back := _button(card, Rect2(32, 314, 176, 50), "Назад", true)
+	back.pressed.connect(_close_settings)
+	settings_ui.hide()
+
+func _volume_slider(parent: Control, top: float, title: String, initial: int, apply_volume: Callable) -> HSlider:
+	_label(parent, Rect2(32, top, 318, 24), title, 18, PAPER)
+	var percent := _label(parent, Rect2(435, top, 87, 24), "%d%%" % initial, 17, MINT)
+	percent.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var slider := HSlider.new()
+	slider.max_value = 100
+	slider.step = 1
+	slider.value = initial
+	slider.accessibility_name = title
+	slider.focus_mode = Control.FOCUS_ALL
+	_mount(slider, parent, Rect2(32, top + 31, 490, 22))
+	slider.mouse_filter = Control.MOUSE_FILTER_STOP
+	var track := _style(Color("#3c3048"), Color("#5b4865"))
+	var fill := _style(Color("#739f90"), Color.TRANSPARENT)
+	for bar in [track, fill]:
+		bar.content_margin_top = 4
+		bar.content_margin_bottom = 4
+	slider.add_theme_stylebox_override("slider", track)
+	slider.add_theme_stylebox_override("grabber_area", fill)
+	slider.add_theme_stylebox_override("grabber_area_highlight", fill)
+	slider.value_changed.connect(func(value: float) -> void:
+		percent.text = "%d%%" % int(value)
+		apply_volume.call(int(value))
+	)
+	return slider
+
+func _open_settings() -> void:
+	settings_return_view = view
+	view = "settings"
+	title_ui.hide()
+	overlay.hide()
+	settings_ui.show()
+	master_slider.grab_focus()
+
+func _close_settings() -> void:
+	GameSettings.save()
+	settings_ui.hide()
+	if settings_return_view == "pause":
+		show_pause()
+		pause_settings.grab_focus()
+	else:
+		show_title()
+		title_settings.grab_focus()
 
 func _show_overlay(mode: String, title: String, detail: String, action: String, alternative: String) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	view = mode
 	title_ui.hide()
 	play_ui.hide()
+	result_ui.hide()
 	briefing.text = title
 	description.text = detail
 	primary.text = action
 	secondary.text = alternative
 	secondary.visible = not alternative.is_empty()
+	pause_settings.visible = mode == "pause"
+	large_map.show_player = mode != "map"
+	large_map.queue_redraw()
 	overlay.show()
 	primary.grab_focus()
 
@@ -268,7 +436,7 @@ func _activate_primary() -> void:
 		"map": show_title()
 		"pause": resume_requested.emit()
 		"warehouse_complete": club_requested.emit()
-		"club_complete": menu_requested.emit()
+		"arena_complete": arena_continue_requested.emit()
 
 func _mount(control: Control, parent: Control, bounds: Rect2) -> void:
 	parent.add_child(control)
