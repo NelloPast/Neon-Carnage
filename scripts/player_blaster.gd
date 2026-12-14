@@ -105,7 +105,7 @@ func nearby_item() -> Item:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		automatic_fire = event.pressed and weapon == Item.Kind.MICRO_SMG
+		automatic_fire = event.pressed and weapon in [Item.Kind.MICRO_SMG, Item.Kind.FLAMER]
 		if event.pressed:
 			attack_requested = true
 			get_viewport().set_input_as_handled()
@@ -186,6 +186,7 @@ func _ray(end: Vector2, mask: int) -> Dictionary:
 
 func _range() -> float:
 	match weapon:
+		Item.Kind.FLAMER: return Item.Jet.REACH
 		Item.Kind.MICRO_SMG: return 484.0
 		Item.Kind.SHOTGUN: return 315.0
 	return SHOT_RANGE
@@ -206,6 +207,12 @@ func _fire(end: Vector2, hit: Dictionary) -> void:
 		Sound.play(self, Sound.Cue.EMPTY)
 		return
 	rounds -= 1
+	if weapon == Item.Kind.FLAMER:
+		cooldown = 0.16
+		if Item.Jet.cast(player, aim_direction):
+			hit_mark_left = HIT_MARK_TIME
+		shot_fired.emit(global_position, 380.0)
+		return
 	Sound.play(self, Item.fire_cue(weapon))
 	recoil_left = RECOIL_VISUAL_TIME
 	recoil_pixels = 4.0
@@ -303,8 +310,8 @@ func _draw_held_weapon() -> void:
 		tilt = sin((reload_left / _reload_duration()) * PI) * 0.40
 	elif firearm and recoil_left > 0.0:
 		var kick := recoil_left / RECOIL_VISUAL_TIME
-		anchor -= direction * recoil_pixels * kick
-		tilt = -0.23 * kick
+		anchor -= direction * recoil_pixels * 0.45 * kick
+		tilt = -0.12 * kick
 	elif slash_left > 0.0:
 		tilt = lerpf(0.62, -0.58, slash_left / 0.15)
 
@@ -332,5 +339,5 @@ func _draw() -> void:
 		var hit_color := Color(Color("#fff2db"), hit_mark_left / HIT_MARK_TIME)
 		for diagonal in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
 			draw_line(center + diagonal * 4.0, center + diagonal * 7.0, hit_color, 2.0)
-	if slash_left > 0.0:
+	if slash_left > 0.0 and weapon == Item.Kind.KNIFE:
 		draw_arc(Vector2.ZERO, 36.0 * Outfit.DISPLAY_SCALE, slash_angle - 0.64, slash_angle + 0.64, 12, Color(MINT, slash_left / 0.15), 3.0)

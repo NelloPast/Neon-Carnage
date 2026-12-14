@@ -2,7 +2,7 @@
 extends RefCounted
 
 enum Outfit { RUNNER, FLOOR_GUARD, SECURITY, DOORMAN, TRACKSUIT, BOMBER, HOODIE, WORK_COAT, BLACK_JACKET }
-enum Stance { IDLE, KNIFE, PISTOL, LONG_GUN }
+enum Stance { IDLE, KNIFE, PISTOL, LONG_GUN, COMPACT, FLAMER }
 enum Complexion { OUTFIT_DEFAULT, BROWN, DEEP }
 
 const PIXEL_SIZE := 46.0 / 28.0
@@ -64,11 +64,14 @@ static func snap_direction(aim: Vector2) -> Vector2:
 	return Vector2.from_angle(snappedf(aim.angle(), TAU / 16.0))
 
 static func weapon_offset(forward: Vector2) -> Vector2:
-	var upward := clampf((-forward.y - 0.67) / 0.33, 0.0, 1.0)
-	return Vector2(2.7 * upward, 1.8 * (1.0 - upward))
+	return TORSO_CENTER * PIXEL_SIZE - forward * 0.75
 
 static func weapon_grip(stance: Stance) -> Vector2:
-	return Vector2(13.4, 0.3) if stance == Stance.KNIFE else Vector2(14.4, 2.3)
+	match stance:
+		Stance.KNIFE: return Vector2(14, 1)
+		Stance.FLAMER: return Vector2(12, 1.8)
+		Stance.LONG_GUN, Stance.COMPACT: return Vector2(12, 3)
+		_: return Vector2(15, 2.5)
 
 static func character_palette(outfit: Outfit, complexion: Complexion) -> PackedColorArray:
 	var palette := hair_palettes[outfit].duplicate()
@@ -97,13 +100,17 @@ static func _draw_character(outfit: Outfit, forward: Vector2, stance: Stance, co
 	if stance != Stance.IDLE:
 		near_hand = weapon_offset(forward) + weapon_grip(stance).rotated(axis)
 	if stance == Stance.KNIFE:
-		far_hand = weapon_offset(forward) * 0.50 + Vector2(7.9, -6.3).rotated(axis)
+		far_hand = weapon_offset(forward) + Vector2(10, -7).rotated(axis)
 	elif stance == Stance.PISTOL:
-		far_hand = weapon_offset(forward) + Vector2(14.4, -2.3).rotated(axis)
+		far_hand = weapon_offset(forward) + Vector2(14, -2.5).rotated(axis)
 	elif stance == Stance.LONG_GUN:
-		far_hand = weapon_offset(forward) + Vector2(21.0, -2.0).rotated(axis)
-	var near_elbow := near_shoulder.lerp(near_hand, 0.42) + across * 1.1
-	var far_elbow := far_shoulder.lerp(far_hand, 0.42) - across * 1.1
+		far_hand = weapon_offset(forward) + Vector2(17, -3).rotated(axis)
+	elif stance == Stance.COMPACT:
+		far_hand = weapon_offset(forward) + Vector2(16, -3).rotated(axis)
+	elif stance == Stance.FLAMER:
+		far_hand = weapon_offset(forward) + Vector2(17, -1.8).rotated(axis)
+	var near_elbow := near_shoulder.lerp(near_hand, 0.45) + across * 2.3
+	var far_elbow := far_shoulder.lerp(far_hand, 0.45) - across * 1.8
 	var far_sleeve := colors[3].darkened(0.23) if outfit == Outfit.BOMBER else colors[0]
 	var near_sleeve := colors[3] if outfit == Outfit.BOMBER else colors[1]
 

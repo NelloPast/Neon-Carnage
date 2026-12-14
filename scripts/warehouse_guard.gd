@@ -14,6 +14,7 @@ const CHASE_SPEED := 185.0
 const KNIFE_CHASE_SPEED := 270.0
 const NOTICE_RANGE := 200.0
 const KNIFE_TRACK_RANGE := 248.0
+const FLAME_WINDUP := 0.85
 const CONTACT_RANGE := 30.0
 const SEARCH_TIME := 2.3
 const GUN_RANGE := 305.0
@@ -55,6 +56,7 @@ var windup := 0.0
 var shot_direction := Vector2.RIGHT
 var recoil_left := 0.0
 var aim_end := Vector2.ZERO
+var flame_edge := PackedVector2Array()
 var gun_rounds := 0
 var gun_spare := 0
 var drop_position := Vector2.ZERO
@@ -218,11 +220,13 @@ func _update_gun(delta: float, sees_player: bool) -> bool:
 			return false
 		shot_direction = global_position.direction_to(player.global_position)
 		match weapon_kind():
+			Item.Kind.FLAMER: windup = FLAME_WINDUP
 			Item.Kind.MICRO_SMG: windup = 0.49
 			Item.Kind.SHOTGUN: windup = 0.72
 			_: windup = AIM_TIME
 		windup *= aim_scale
-	if windup > AIM_LOCK_TIME * aim_scale and sees_player:
+	var lock_time := 0.4 if weapon_kind() == Item.Kind.FLAMER else AIM_LOCK_TIME * aim_scale
+	if windup > lock_time and sees_player:
 		shot_direction = global_position.direction_to(player.global_position)
 	heading = shot_direction
 	velocity = Vector2.ZERO
@@ -231,7 +235,17 @@ func _update_gun(delta: float, sees_player: bool) -> bool:
 	if windup <= 0.0:
 		if weapon_kind() == Item.Kind.MICRO_SMG:
 			burst_left = mini(BURST_SHOTS, gun_rounds)
+		elif weapon_kind() == Item.Kind.FLAMER:
+			burst_left = mini(5, gun_rounds)
 		_fire_gun()
+	elif weapon_kind() == Item.Kind.FLAMER:
+		flame_edge.clear()
+		var query := PhysicsRayQueryParameters2D.create(global_position, global_position, 1, [get_rid(), player.get_rid()])
+		for i in Item.Jet.RAYS:
+			var ray := shot_direction.rotated(Item.Jet.ray_angle(i))
+			query.to = global_position + ray * Item.Jet.REACH
+			var wall := get_world_2d().direct_space_state.intersect_ray(query)
+			flame_edge.append(to_local(wall.get("position", query.to)))
 	else:
 		aim_end = _shot_path(shot_direction).get("position", global_position + shot_direction * _gun_range())
 	_sync_art(delta)
@@ -242,6 +256,7 @@ func _gun_range() -> float:
 	match weapon_kind():
 		Item.Kind.MICRO_SMG: return 282.0
 		Item.Kind.SHOTGUN: return 236.0
+		Item.Kind.FLAMER: return Item.Jet.REACH
 	return GUN_RANGE
 
 func _shot_path(direction: Vector2) -> Dictionary:
@@ -253,6 +268,12 @@ func _fire_gun() -> void:
 	var equipped := weapon_kind()
 	var direction := shot_direction
 	gun_rounds -= 1
+	if equipped == Item.Kind.FLAMER:
+		burst_left -= 1
+		shoot_delay = 0.14 if burst_left > 0 else 1.15
+		if Item.Jet.cast(self, direction, player):
+			caught_player.emit(false)
+		return
 	Sound.play(self, Item.fire_cue(equipped, true))
 	shoot_delay = GUN_COOLDOWN
 	match equipped:
@@ -292,9 +313,12 @@ func _draw_weapon() -> void:
 	var origin := Item.held_origin(equipped)
 	var size := Vector2(sprite.get_size()) * Item.held_scale(equipped)
 	var kick := recoil_left / RECOIL_VISUAL_TIME
-	var anchor := Sprites.weapon_offset(direction) - direction * (5.0 if equipped == Item.Kind.SHOTGUN else 3.0) * kick
-	weapon_layer.draw_set_transform(anchor, direction.angle() - 0.16 * kick)
-	weapon_layer.draw_texture_rect(sprite, Rect2(origin, size), false)
+	var grip := Sprites.weapon_grip(Item.stance_for(equipped))
+	var anchor := Sprites.weapon_offset(direction) + grip.rotated(direction.angle())
+	var tilt := -0.10 * kick
+	anchor -= direction * (3.0 if equipped == Item.Kind.SHOTGUN else 1.8) * kick
+	weapon_layer.draw_set_transform(anchor, direction.angle() + tilt)
+	weapon_layer.draw_texture_rect(sprite, Rect2(origin - grip, size), false)
 
 func _clear_view() -> bool:
 	var query := PhysicsRayQueryParameters2D.create(global_position, player.global_position, 1)
@@ -386,11 +410,8 @@ func receive_shot() -> bool:
 	var away := player.global_position.direction_to(global_position) if player != null else -heading
 	if away == Vector2.ZERO:
 		away = -heading
-	fall_offset = _floor_offset(away, 19.0)
-	var loot_offset := _floor_offset(away.orthogonal(), 26.0)
-	if loot_offset.length() < 10.0:
-		loot_offset = _floor_offset(-away.orthogonal(), 26.0)
-	drop_position = global_position + loot_offset
+	fall_offset = _choose_fall(away)
+	drop_position = global_position + _choose_drop(fall_offset.normalized())
 	fall_time = 0.0
 	body_art.set_fall(fall_offset / body_art.scale.x, 0.0)
 	_sync_art(0.0)
@@ -399,17 +420,40 @@ func receive_shot() -> bool:
 	disabled.emit(self)
 	return true
 
-func _floor_offset(direction: Vector2, distance: float) -> Vector2:
-	var exclusions: Array[RID] = [get_rid()]
-	if player != null:
-		exclusions.append(player.get_rid())
-	var target := global_position + direction * distance
-	var query := PhysicsRayQueryParameters2D.create(global_position, target, 1, exclusions)
-	var hit := get_world_2d().direct_space_state.intersect_ray(query)
-	if hit.is_empty():
-		return direction * distance
-	var contact: Vector2 = hit.position
-	return direction * maxf(0.0, global_position.distance_to(contact) - 6.0)
+func _choose_fall(away: Vector2) -> Vector2:
+	# Test the whole prone sprite, including the larger guards.
+	var shape := RectangleShape2D.new()
+	var frame := RunnerArt.Prone.frame(outfit, body_art.fall_variant % RunnerArt.Prone.POSES.size(), complexion)
+	shape.size = frame.get_size() * Sprites.PIXEL_SIZE * body_art.scale.x
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = shape
+	query.collision_mask = 1
+	query.exclude = [get_rid(), player.get_rid()]
+	var space := get_world_2d().direct_space_state
+	for turn in [0, 1, -1, 2, -2, 3, -3, 4]:
+		var angle := snappedf(away.angle(), TAU / 16.0) + float(turn) * PI / 4.0
+		var direction := Vector2.from_angle(angle)
+		for travel in [19.0, 30.0, 6.0]:
+			var offset := direction * float(travel)
+			query.transform = Transform2D(angle, global_position + offset)
+			if space.intersect_shape(query, 1).is_empty():
+				return offset
+	return away * 3.0
+
+func _choose_drop(direction: Vector2) -> Vector2:
+	var shape := CircleShape2D.new()
+	shape.radius = Item.held_texture(weapon_kind()).get_width() * Item.held_scale(weapon_kind()) * Sprites.DISPLAY_SCALE * 0.5
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = shape
+	query.collision_mask = 1
+	query.exclude = [get_rid(), player.get_rid()]
+	var space := get_world_2d().direct_space_state
+	for turn in [2, -2, 3, -3, 4, 1, -1, 0]:
+		var offset := direction.rotated(float(turn) * PI / 4.0) * 32.0
+		query.transform = Transform2D(0.0, global_position + offset)
+		if space.intersect_shape(query, 1).is_empty():
+			return offset
+	return Vector2.ZERO
 
 func _process(delta: float) -> void:
 	fall_time = minf(FALL_TIME, fall_time + delta)
@@ -436,7 +480,13 @@ func _draw() -> void:
 		for i in hits_to_defeat:
 			var pip := Color("#ffd086") if i < hits_left else Color("#5e4d60")
 			draw_rect(Rect2(-10 + 7 * i, -33, 6, 4), pip)
-	if windup > 0.0:
+	if windup > 0.0 and weapon_kind() == Item.Kind.FLAMER:
+		var tint := Color("#ffb039") if windup > 0.4 else Color("#ff603e")
+		if flame_edge.size() >= 2:
+			for tip in [flame_edge[0], flame_edge[-1]]:
+				draw_dashed_line(tip.limit_length(32), tip, tint, 2, 7)
+			draw_polyline(flame_edge, tint, 2)
+	elif windup > 0.0:
 		var tint := Color("#ff816f")
 		var strength := 0.72 if windup <= AIM_LOCK_TIME else 0.42
 		var start := shot_direction * minf(22.0, global_position.distance_to(aim_end))
