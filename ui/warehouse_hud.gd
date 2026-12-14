@@ -34,6 +34,8 @@ var settings_return_view := "title"
 var display_font := SystemFont.new()
 var large_map = MapView.new()
 var objective: Label
+var weapon_card: PanelContainer
+var weapon_raised := false
 var equipment: Label
 var ammo: Label
 var equipment_hint: Label
@@ -115,6 +117,13 @@ func set_equipment(kind: Item.Kind, loaded: int, spare: int, reload_left: float,
 
 func set_player(position_on_map: Vector2) -> void:
 	large_map.player_position = position_on_map
+	# Keep the counter clear of the player when the camera reaches a corner.
+	var screen_pos := play_ui.get_global_transform_with_canvas().affine_inverse() * (get_viewport().get_canvas_transform() * position_on_map)
+	var normal := Rect2(Vector2(1261, 702) - weapon_card.size, weapon_card.size)
+	var raise_card := normal.grow(104.0 if weapon_raised else 72.0).has_point(screen_pos)
+	if raise_card != weapon_raised:
+		weapon_raised = raise_card
+		_place_weapon_card()
 	if overlay.visible:
 		large_map.queue_redraw()
 
@@ -191,7 +200,8 @@ func _build_play_ui() -> void:
 	guard_alert.hide()
 	lesson_hint = _label(mission, Rect2(), "", 13, MUTED)
 
-	var weapon_card := _hud_card(Vector2(1261, 702), Vector2.ONE)
+	weapon_card = _hud_card(Vector2(1261, 702), Vector2.ONE)
+	weapon_card.minimum_size_changed.connect(_place_weapon_card)
 	var weapon_info := VBoxContainer.new()
 	_mount(weapon_info, weapon_card, Rect2())
 	weapon_info.add_theme_constant_override("separation", 2)
@@ -211,6 +221,9 @@ func _build_play_ui() -> void:
 	respawn_prompt = _hud_card(Vector2(640, 663), Vector2(0.5, 1.0))
 	_label(respawn_prompt, Rect2(), "Мышь · осмотреться    WASD / ЛКМ · начать", 13, PAPER)
 	respawn_prompt.hide()
+
+func _place_weapon_card() -> void:
+	weapon_card.position = Vector2(1261 - weapon_card.size.x, 18 if weapon_raised else 702 - weapon_card.size.y)
 
 func _hud_card(pin: Vector2, alignment: Vector2) -> PanelContainer:
 	var card := PanelContainer.new()
