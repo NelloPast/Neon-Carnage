@@ -33,12 +33,15 @@ const SHOT_SEARCH_TIME := 4.5
 @export var weapon := Item.Kind.KNIFE
 @export var outfit: Sprites.Outfit = Sprites.Outfit.FLOOR_GUARD
 @export var complexion := Sprites.Complexion.OUTFIT_DEFAULT
+@export_range(1, 3) var hits_to_defeat := 1
 @onready var body_shape := $CollisionShape2D as CollisionShape2D
 
 var player: CharacterBody2D
 var grid: AStarGrid2D
 var is_alert := false
 var disabled_by_hit := false
+var hits_left := 1
+var hit_flash := 0.0
 var engaged := true
 var aggressive := false
 
@@ -69,6 +72,7 @@ var path := PackedVector2Array()
 var next_step := 0
 
 func _ready() -> void:
+	hits_left = hits_to_defeat
 	body_art = RunnerArt.new()
 	body_art.outfit = outfit
 	body_art.complexion = complexion
@@ -80,6 +84,9 @@ func _ready() -> void:
 	weapon_layer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(weapon_layer)
 	weapon_layer.draw.connect(_draw_weapon)
+	if hits_to_defeat > 1:
+		body_art.scale *= 1.24
+		weapon_layer.scale *= 1.24
 	set_process(false)
 	_sync_art(0.0)
 
@@ -102,11 +109,14 @@ func investigate_shot(origin: Vector2) -> void:
 
 func reset_guard() -> void:
 	disabled_by_hit = false
+	hits_left = hits_to_defeat
+	hit_flash = 0.0
 	fall_time = 0.0
 	gun_rounds = Item.capacity_for(weapon_kind())
 	gun_spare = gun_rounds
 	set_process(false)
 	if body_art != null:
+		body_art.modulate = Color.WHITE
 		body_art.set_fall(Vector2.ZERO, 0.0)
 	set_engaged(true)
 	global_position = home
@@ -131,6 +141,10 @@ func _physics_process(delta: float) -> void:
 	if player == null:
 		return
 	tracer_left = maxf(0.0, tracer_left - delta)
+	if hit_flash > 0.0:
+		hit_flash = maxf(0.0, hit_flash - delta)
+		if hit_flash == 0.0:
+			body_art.modulate = Color.WHITE
 	shoot_delay = maxf(0.0, shoot_delay - delta)
 	var capacity := Item.capacity_for(weapon_kind())
 	var has_gun := capacity > 0
@@ -180,6 +194,8 @@ func _physics_process(delta: float) -> void:
 	var speed := chase_speed if is_alert else PATROL_SPEED
 	if aggressive:
 		speed *= ALERT_SPEED_SCALE
+	if hits_to_defeat > 1:
+		speed *= 0.78
 	velocity = velocity.move_toward(direction * speed, delta * 1600.0)
 	move_and_slide()
 	if not has_gun and sees_player:
@@ -347,6 +363,15 @@ func receive_melee() -> void:
 func receive_shot() -> void:
 	if not engaged or disabled_by_hit:
 		return
+	hits_left -= 1
+	if hits_left > 0:
+		hit_flash = 0.13
+		body_art.modulate = Color("#ffaaa1")
+		if player != null:
+			investigate_shot(player.global_position)
+		queue_redraw()
+		return
+	body_art.modulate = Color.WHITE
 	disabled_by_hit = true
 	windup = 0.0
 	burst_left = 0
@@ -364,7 +389,7 @@ func receive_shot() -> void:
 		loot_offset = _floor_offset(-away.orthogonal(), 26.0)
 	drop_position = global_position + loot_offset
 	fall_time = 0.0
-	body_art.set_fall(fall_offset / Sprites.DISPLAY_SCALE, 0.0)
+	body_art.set_fall(fall_offset / body_art.scale.x, 0.0)
 	_sync_art(0.0)
 	queue_redraw()
 	set_process(true)
@@ -384,7 +409,7 @@ func _floor_offset(direction: Vector2, distance: float) -> Vector2:
 
 func _process(delta: float) -> void:
 	fall_time = minf(FALL_TIME, fall_time + delta)
-	body_art.set_fall(fall_offset / Sprites.DISPLAY_SCALE, fall_time / FALL_TIME)
+	body_art.set_fall(fall_offset / body_art.scale.x, fall_time / FALL_TIME)
 	if fall_time >= FALL_TIME:
 		Sound.play(self, Sound.Cue.FALL, fall_offset)
 		set_process(false)
@@ -402,6 +427,11 @@ func _sync_art(delta: float) -> void:
 		weapon_layer.queue_redraw()
 
 func _draw() -> void:
+	if hits_to_defeat > 1 and engaged and not disabled_by_hit:
+		draw_rect(Rect2(-13, -35, 26, 8), Color("#241b31"))
+		for i in hits_to_defeat:
+			var pip := Color("#ffd086") if i < hits_left else Color("#5e4d60")
+			draw_rect(Rect2(-10 + 7 * i, -33, 6, 4), pip)
 	if windup > 0.0:
 		var tint := Color("#ff816f")
 		var strength := 0.72 if windup <= AIM_LOCK_TIME else 0.42
@@ -414,6 +444,7 @@ func _draw() -> void:
 			draw_line(to_local(tracer_from), to_local(endpoint), Color(flash, flash.a * 0.64), 1.5)
 		draw_rect(Rect2(to_local(tracer_from) - Vector2(4, 4), Vector2(8, 8)), flash)
 	if is_alert:
-		draw_rect(Rect2(-5, -35, 10, 16), Color("#352640"))
-		draw_rect(Rect2(-1, -33, 3, 7), Color("#ffbb8a"))
-		draw_rect(Rect2(-1, -24, 3, 2), Color("#ffbb8a"))
+		var top := -53 if hits_to_defeat > 1 else -35
+		draw_rect(Rect2(-5, top, 10, 16), Color("#352640"))
+		draw_rect(Rect2(-1, top + 2, 3, 7), Color("#ffbb8a"))
+		draw_rect(Rect2(-1, top + 11, 3, 2), Color("#ffbb8a"))

@@ -1,12 +1,13 @@
 extends "res://scripts/combat_level.gd"
 
-const Floor = preload("res://scripts/club_floor.gd")
-const SPAWN := Vector2(-1049, 850)
-const AMMO: Array[Vector2] = [
-	Vector2(-1058, 77), Vector2(-557, -597), Vector2(84, 526), Vector2(616, 318),
-]
+@export var location := ""
+@export var objective_title := ""
+@export var exit_hint := ""
+@export var spawn := Vector2.ZERO
+@export var ammo_positions := PackedVector2Array()
+@export_file("*.tscn") var next_scene := ""
 
-@onready var floor_art := $Floor as Floor
+@onready var floor_art = $Floor
 
 var guards: Array[Guard] = []
 var room := -1
@@ -17,19 +18,22 @@ func _ready() -> void:
 		var guard := node as Guard
 		guard.aggressive = true
 		guards.append(guard)
-	_setup_combat(Floor.BOUNDS, Floor.ROOMS, guards, "КЛУБ «КОНТУР»")
-	hud.large_map.passages = Floor.PASSAGES
-	hud.large_map.exit_position = Floor.EXIT
-	hud.menu_requested.connect(_open_menu)
+	_setup_combat(floor_art.BOUNDS, floor_art.ROOMS, guards, location)
+	hud.large_map.passages = floor_art.PASSAGES
+	hud.large_map.exit_position = floor_art.EXIT
+	hud.arena_continue_requested.connect(_continue)
 	_restart_level()
 
 func _process(_delta: float) -> void:
 	_update_combat_hud()
 	_update_room()
-	if remaining == 0 and player.position.distance_squared_to(Floor.EXIT) <= 46.0 * 46.0:
+	if remaining == 0 and player.position.distance_squared_to(floor_art.EXIT) <= 46.0 * 46.0:
 		Sound.play(player, Sound.Cue.COMPLETE)
 		get_tree().paused = true
-		hud.show_club_complete()
+		if next_scene.is_empty():
+			hud.show_final_complete()
+		else:
+			hud.show_club_complete()
 		return
 	var alerted := false
 	for guard in guards:
@@ -37,8 +41,8 @@ func _process(_delta: float) -> void:
 	hud.set_guard_alert(alerted)
 
 func _update_room() -> void:
-	for index in Floor.ROOMS.size():
-		if not Floor.ROOMS[index].has_point(player.position):
+	for index in floor_art.ROOMS.size():
+		if not floor_art.ROOMS[index].has_point(player.position):
 			continue
 		if room != index:
 			room = index
@@ -54,15 +58,15 @@ func _update_objective() -> void:
 	floor_art.set_exit_open(remaining == 0)
 	hud.large_map.exit_open = remaining == 0
 	if remaining > 0:
-		hud.set_lesson("Зачисти клуб", "", count)
+		hud.set_lesson(objective_title, "", count)
 	else:
-		hud.set_lesson("Служебный выход", "Ищи зелёную дверь в правом нижнем углу.", count)
+		hud.set_lesson("Выход открыт", exit_hint, count)
 
 func _reset_encounter() -> void:
-	_reset_player(SPAWN, Item.Kind.PISTOL)
+	_reset_player(spawn, Item.Kind.PISTOL)
 	blaster.firing_enabled = true
-	for location in AMMO:
-		blaster.spawn_item(Item.Kind.AMMO, location, 0, 8)
+	for spot in ammo_positions:
+		blaster.spawn_item(Item.Kind.AMMO, spot, 0, 8)
 	for guard in guards:
 		guard.reset_guard()
 	remaining = guards.size()
@@ -74,5 +78,6 @@ func _restart_level() -> void:
 	_reset_encounter()
 	_resume()
 
-func _open_menu() -> void:
-	get_tree().change_scene_to_file.call_deferred("res://scenes/warehouse.tscn")
+func _continue() -> void:
+	var destination := "res://scenes/warehouse.tscn" if next_scene.is_empty() else next_scene
+	get_tree().change_scene_to_file.call_deferred(destination)

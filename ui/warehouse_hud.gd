@@ -6,7 +6,7 @@ signal restart_requested
 signal quit_requested
 signal pause_requested
 signal club_requested
-signal menu_requested
+signal arena_continue_requested
 
 const TitleBackdrop = preload("res://ui/title_backdrop.gd")
 const Item = preload("res://scripts/ground_pickup.gd")
@@ -149,7 +149,10 @@ func show_complete() -> void:
 	_show_result("warehouse_complete", "Полигон пройден", "Дальше — ночной клуб «Контур».", "В клуб", "Повторить полигон")
 
 func show_club_complete() -> void:
-	_show_result("club_complete", "Клуб зачищен", "Ты вышел через служебный выход.", "В главное меню", "Повторить клуб")
+	_show_result("arena_complete", "Клуб зачищен", "Осталась база банды.", "На базу", "Повторить клуб")
+
+func show_final_complete() -> void:
+	_show_result("arena_complete", "Смена окончена", "База банды зачищена. Все три локации пройдены.", "В главное меню", "Повторить базу")
 
 func show_play() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
@@ -420,7 +423,7 @@ func _activate_primary() -> void:
 		"map": show_title()
 		"pause": resume_requested.emit()
 		"warehouse_complete": club_requested.emit()
-		"club_complete": menu_requested.emit()
+		"arena_complete": arena_continue_requested.emit()
 
 func _mount(control: Control, parent: Control, bounds: Rect2) -> void:
 	parent.add_child(control)

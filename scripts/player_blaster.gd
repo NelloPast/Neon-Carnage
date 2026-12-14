@@ -216,11 +216,13 @@ func _fire(end: Vector2, hit: Dictionary) -> void:
 		Sound.play(self, Sound.Cue.RICOCHET, trace_to - global_position)
 	side_traces.clear()
 	if weapon == Item.Kind.SHOTGUN:
+		var struck_bodies: Array[Object] = [aimed_body]
 		for angle in Item.SHOTGUN_SIDE_RAYS:
 			var pellet_end := global_position + aim_direction.rotated(angle) * _range()
 			var pellet := _ray(pellet_end, SHOT_MASK)
 			var body: Object = pellet.get("collider")
-			if body != null and body != aimed_body and body.has_method("receive_shot"):
+			if body != null and body not in struck_bodies and body.has_method("receive_shot"):
+				struck_bodies.append(body)
 				body.call("receive_shot")
 			side_traces.append(pellet.get("position", pellet_end))
 	shot_fired.emit(global_position, _hearing_radius())
