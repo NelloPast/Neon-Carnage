@@ -1,5 +1,9 @@
 extends "res://scripts/combat_level.gd"
 
+signal alert_changed(active: bool)
+
+var alarm_active := false
+
 @export var location := ""
 @export var objective_title := ""
 @export var exit_hint := ""
@@ -38,7 +42,13 @@ func _process(_delta: float) -> void:
 	var alerted := false
 	for guard in guards:
 		alerted = alerted or guard.is_alert
-	hud.set_guard_alert(alerted)
+	_set_alert(alerted)
+
+func _set_alert(active: bool) -> void:
+	if alarm_active != active:
+		alarm_active = active
+		alert_changed.emit(active)
+	hud.set_guard_alert(active)
 
 func _update_room() -> void:
 	for index in floor_art.ROOMS.size():
@@ -63,6 +73,7 @@ func _update_objective() -> void:
 		hud.set_lesson("Выход открыт", exit_hint, count)
 
 func _reset_encounter() -> void:
+	_set_alert(false)
 	_reset_player(spawn, Item.Kind.PISTOL)
 	blaster.firing_enabled = true
 	for spot in ammo_positions:

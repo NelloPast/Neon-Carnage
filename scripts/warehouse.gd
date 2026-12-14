@@ -165,7 +165,7 @@ func _update_targets(targets: Array[Target]) -> void:
 	elif station == 0:
 		hud.set_lesson("Сбей три мишени", "ЛКМ · стреляй, когда прицел на мишени.", count)
 	else:
-		hud.set_lesson("Обойди перегородку", "Смени позицию, чтобы увидеть вторую мишень.", count)
+		hud.set_lesson("Движущиеся мишени", "Следи за рельсами и обойди перегородку.", count)
 
 func _guard_defeated() -> void:
 	if station >= 2 and not waiting_for_entry:

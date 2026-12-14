@@ -75,7 +75,7 @@ func _sofa(area: Rect2) -> void:
 	draw_rect(Rect2(area.position + Vector2(8, 15), area.size - Vector2(16, 20)), Color("#cc7494"))
 	var count := maxi(2, floori(area.size.x / 34.0))
 	for i in range(1, count):
-		var x := area.position.x + area.size.x * float(i) / count
+		var x := area.position.x + roundf(area.size.x * float(i) / count) - 1
 		draw_rect(Rect2(x, area.position.y + 15, 2, area.size.y - 20), Color("#9c5279"))
 	draw_rect(Rect2(area.position.x + 7, area.end.y - 6, area.size.x - 14, 2), Color("#e49ab2"))
 
@@ -92,23 +92,26 @@ func _table(area: Rect2) -> void:
 func _deck(area: Rect2) -> void:
 	draw_rect(area, Color("#695775"))
 	_top_edge(area, PINK)
-	var center := area.get_center()
-	for x in [-42, 42]:
-		var platter := center + Vector2(x, -2)
-		draw_circle(platter, 17, INK)
-		draw_circle(platter, 14, Color("#504565"))
-		draw_circle(platter, 6, Color("#bd77a6"))
+	var radius := floorf(minf(area.size.x * 0.135, area.size.y * 0.32))
+	var spacing := roundf(area.size.x * 0.29)
+	for side in [-1, 1]:
+		var platter := area.get_center() + Vector2(side * spacing, 0)
+		draw_circle(platter, radius, INK)
+		draw_circle(platter, radius - 3, Color("#504565"))
+		draw_circle(platter, roundf(radius * 0.38), Color("#bd77a6"))
 		draw_rect(Rect2(platter - Vector2(2, 2), Vector2(4, 4)), CREAM)
-	for x in range(-13, 14, 6):
-		draw_rect(Rect2(center + Vector2(x, -14), Vector2(2, 25)), INK)
-		draw_rect(Rect2(center + Vector2(x - 1, -6 + x % 4), Vector2(4, 5)), TEAL)
+	var tracks := 2 if area.size.x >= 120 else 1
+	for i in range(-tracks, tracks + 1):
+		var x := i * 7
+		draw_rect(Rect2(x - 1, -12, 2, 24), INK)
+		draw_rect(Rect2(x - 2, -8 + posmod(i * 5, 12), 4, 5), TEAL)
 
 func _speaker(area: Rect2) -> void:
 	draw_rect(area, Color("#524663"))
 	_top_edge(area, Color("#887195"))
 	var diameter := minf(area.size.x, area.size.y * 0.5)
 	for y in [-0.24, 0.24]:
-		var at := area.get_center() + Vector2(0, area.size.y * y)
+		var at := area.get_center() + Vector2(0, roundf(area.size.y * y))
 		draw_circle(at, diameter * 0.36, INK)
 		draw_circle(at, diameter * 0.25, Color("#766587"))
 		draw_circle(at, diameter * 0.12, Color("#4c405e"))
@@ -117,15 +120,20 @@ func _service(area: Rect2) -> void:
 	draw_rect(area, Color("#687789"))
 	_top_edge(area, TEAL)
 	draw_rect(Rect2(area.position.x + 5, area.end.y - 6, area.size.x - 10, 3), Color("#4b596c"))
-	for x in range(int(area.position.x) + 12, int(area.end.x) - 12, 24):
-		draw_rect(Rect2(x, area.position.y + 6, 2, area.size.y - 13), Color("#526478"))
-		draw_rect(Rect2(x + 4, area.position.y + 8, 10, 2), Color("#a9acb4"))
+	var doors := maxi(1, roundi(area.size.x / 30.0))
+	for i in doors:
+		var left := roundf(area.size.x * i / doors)
+		var right := roundf(area.size.x * (i + 1) / doors)
+		if i > 0:
+			draw_rect(Rect2(area.position + Vector2(left - 1, 6), Vector2(2, area.size.y - 14)), Color("#526478"))
+		var handle := roundf((left + right) * 0.5) - 5
+		draw_rect(Rect2(area.position + Vector2(handle, 8), Vector2(10, 2)), Color("#a9acb4"))
 
 func _car(area: Rect2) -> void:
 	var center := area.get_center()
-	for x in [-50, 48]:
+	for x in [-48, 48]:
 		for side in [-1, 1]:
-			draw_rect(Rect2(center + Vector2(x, side * 29) - Vector2(11, 5), Vector2(22, 10)), INK)
+			draw_rect(Rect2(center + Vector2(x, side * 28) - Vector2(11, 5), Vector2(22, 10)), INK)
 	var shell := area.grow(-3)
 	draw_rect(shell, Color("#764667"))
 	_top_edge(shell, Color("#de8d9c"))

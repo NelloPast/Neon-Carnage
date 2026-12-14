@@ -5,15 +5,24 @@ const BOUNDS := Rect2(-1200, -744, 2400, 1728)
 const STREET := Rect2(-1176, 744, 720, 216)
 const FRONT_DOOR := Rect2(-1124, 720, 172, 24)
 const PASSAGES: Array[Rect2] = [
-	Rect2(-456, -555, 24, 136), Rect2(-456, -126, 24, 136),
-	Rect2(-456, 224, 24, 136), Rect2(-456, 510, 24, 140),
-	Rect2(432, -590, 24, 138), Rect2(432, -202, 24, 136),
-	Rect2(432, 134, 24, 136), Rect2(432, 498, 24, 136),
-	Rect2(-985, -172, 140, 24), Rect2(-670, -172, 140, 24),
-	Rect2(-1088, 408, 140, 24), Rect2(-720, 408, 140, 24),
-	Rect2(-352, 446, 140, 24), Rect2(180, 446, 140, 24),
-	Rect2(545, -52, 140, 24), Rect2(942, -52, 140, 24),
-	Rect2(670, 376, 140, 24), Rect2(980, 376, 140, 24),
+	Rect2(-456, -576, 24, 144),
+	Rect2(-456, -132, 24, 144),
+	Rect2(-456, 168, 24, 144),
+	Rect2(-456, 504, 24, 144),
+	Rect2(432, -576, 24, 144),
+	Rect2(432, -216, 24, 144),
+	Rect2(432, 168, 24, 144),
+	Rect2(432, 504, 24, 144),
+	Rect2(-1080, -172, 144, 24),
+	Rect2(-696, -172, 144, 24),
+	Rect2(-1080, 408, 144, 24),
+	Rect2(-696, 408, 144, 24),
+	Rect2(-336, 446, 144, 24),
+	Rect2(192, 446, 144, 24),
+	Rect2(552, -52, 144, 24),
+	Rect2(936, -52, 144, 24),
+	Rect2(552, 376, 144, 24),
+	Rect2(936, 376, 144, 24),
 	FRONT_DOOR,
 ]
 const ROOMS: Array[Rect2] = [
@@ -34,11 +43,35 @@ const TEAL := Color("#66ffe2")
 const PINK := Color("#ff72bd")
 const AMBER := Color("#ffc074")
 
+const NO_TILE := Vector2i(-1, -1)
+var dancer := NO_TILE
+var ripple := NO_TILE
+var ripple_time := 0.0
+
+func pulse_tiles(at: Vector2) -> void:
+	ripple = Vector2i((at - DANCE.position) / 42.0)
+	ripple_time = 0.48
+	queue_redraw()
+
+func reset_lights() -> void:
+	dancer = NO_TILE
+	ripple_time = 0.0
+	queue_redraw()
+
+func track_dancer(at: Vector2) -> void:
+	var tile := Vector2i((at - DANCE.position) / 42.0) if DANCE.has_point(at) else NO_TILE
+	if tile != dancer:
+		dancer = tile
+		queue_redraw()
+
 var beat := 0.0
 var light_step := 0
 var exit_open := false
 
 func _process(delta: float) -> void:
+	if ripple_time > 0.0:
+		ripple_time = maxf(0.0, ripple_time - delta)
+		queue_redraw()
 	beat += delta
 	if beat >= 0.18:
 		beat -= 0.18
@@ -68,16 +101,16 @@ func _draw() -> void:
 func _entrance_and_bar() -> void:
 	_tile_floor(ROOMS[0], Color("#584866"), Color("#463752"), 48)
 	_carpet(Rect2(-1150, 529, 416, 168), Color("#85395f"), Color("#e77f9d"))
-	_wall_light(Vector2(-915, 717), PINK, PI)
-	_wall_light(Vector2(-616, 717), TEAL, PI)
-	_direction_mark(Vector2(-497, 579), TEAL)
+	_wall_light(Vector2(-888, 710), PINK, PI)
+	_wall_light(Vector2(-696, 710), TEAL, PI)
+	_direction_mark(Vector2(-497, 576), TEAL)
 
 	_parquet(ROOMS[1], Color("#9b5b69"), Color("#75445d"))
 	_floor_border(ROOMS[1], Color("#643b5d"), Color("#d989a0"))
 	_carpet(Rect2(-731, 169, 237, 207), Color("#813e66"), Color("#cd7194"))
 	_carpet(Rect2(-1110, 184, 155, 181), Color("#6c3658"), Color("#c47b89"))
 	_wall_light(Vector2(-1160, 119), AMBER, -PI * 0.5)
-	_wall_light(Vector2(-493, 90), PINK, PI * 0.5)
+	_wall_light(Vector2(-468, 90), PINK, PI * 0.5)
 	_wall_light(Vector2(-832, 398), PINK, PI)
 	_spill(Vector2(-846, 60), Color("#774454"))
 	_spill(Vector2(-820, 323), Color("#774454"))
@@ -96,8 +129,8 @@ func _street() -> void:
 	for x in [-1113, -955, -622]:
 		draw_rect(Rect2(x, 827, 34, 3), Color("#594657"))
 		draw_rect(Rect2(x + 6, 832, 21, 2), Color("#634d64"))
-	_wall_light(Vector2(-1154, 748), PINK, 0.0, 22.0)
-	_wall_light(Vector2(-914, 748), TEAL)
+	_wall_light(Vector2(-1150, 752), PINK, 0.0, 26.0)
+	_wall_light(Vector2(-900, 752), TEAL)
 	_wall_light(Vector2(-563, 951), AMBER, PI)
 	draw_rect(Rect2(-713, 810, 119, 2), Color("#7d6a80"))
 	draw_rect(Rect2(-713, 810, 2, 101), Color("#7d6a80"))
@@ -113,11 +146,11 @@ func _front_door() -> void:
 func _lounge() -> void:
 	_tile_floor(ROOMS[2], Color("#49496e"), Color("#3d395c"), 58)
 	_floor_border(ROOMS[2], Color("#45365b"), Color("#9b75a5"))
-	_carpet(Rect2(-1138, -683, 325, 280), Color("#65476f"), Color("#ba74a1"))
-	_carpet(Rect2(-761, -678, 251, 242), Color("#783d72"), Color("#d282ba"))
-	_wall_light(Vector2(-979, -703), PINK)
-	_wall_light(Vector2(-640, -699), TEAL)
-	_wall_light(Vector2(-1158, -261), TEAL, -PI * 0.5)
+	_carpet(Rect2(-1152, -684, 288, 252), Color("#65476f"), Color("#ba74a1"))
+	_carpet(Rect2(-768, -684, 288, 252), Color("#783d72"), Color("#d282ba"))
+	_wall_light(Vector2(-1008, -699), PINK)
+	_wall_light(Vector2(-624, -699), TEAL)
+	_wall_light(Vector2(-1164, -360), TEAL, -PI * 0.5)
 	_inlay(Vector2(-805, -362), Color("#a080a2"))
 
 func _dance() -> void:
@@ -136,14 +169,62 @@ func _dance() -> void:
 				tile = tile.lerp(light, [0.42, 0.23, 0.09][glow])
 			draw_rect(Rect2(at + Vector2(2, 2), Vector2(38, 38)), tile)
 			draw_rect(Rect2(at + Vector2(2, 2), Vector2(38, 2)), tile.lightened(0.25))
-	var stage := Rect2(-264, -639, 532, 196)
+			if ripple_time > 0.0:
+				var radius := (0.48 - ripple_time) * 11.0
+				var ring := absf(Vector2i(x, y).distance_to(ripple) - radius)
+				if ring < 0.8:
+					draw_rect(Rect2(at + Vector2(2, 2), Vector2(38, 38)), Color(PINK, ripple_time * (0.8 - ring)))
+			if dancer != NO_TILE:
+				var distance := absi(dancer.x - x) + absi(dancer.y - y)
+				if distance < 2:
+					draw_rect(Rect2(at + Vector2(3, 3), Vector2(36, 36)), Color(TEAL, 0.85 if distance == 0 else 0.32), 3)
+	_dance_details()
+	var stage := Rect2(-264, -648, 528, 216)
 	draw_rect(stage, INK)
 	draw_rect(stage.grow(-5), Color("#5e3975"))
 	_rim(stage.grow(-5), PINK)
-	_wall_light(Vector2(-416, -616), TEAL, -PI * 0.5)
-	_wall_light(Vector2(416, -351), PINK, PI * 0.5)
-	_wall_light(Vector2(-153, -443), PINK)
-	_wall_light(Vector2(154, -443), TEAL)
+	draw_rect(Rect2(-192, -506, 384, 60), INK)
+	for i in 30:
+		var wave := sin(i * 0.74 + light_step * TAU / 12.0)
+		var accent := cos(i * 1.38 - light_step * TAU / 6.0)
+		var height := clampi(roundi(3.5 + 1.7 * wave + accent), 1, 6)
+		for j in height:
+			var tint := TEAL if j < 3 else (PINK if j < 5 else AMBER)
+			draw_rect(Rect2(-178 + i * 12, -458 - j * 8, 8, 5), tint)
+	for side in [-1, 1]:
+		var start := Vector2(side * 156, -432)
+		var drift := 96.0 * sin(light_step * TAU / 12.0)
+		var end := Vector2(side * (156 + drift), -216)
+		var spread := Vector2(63, 0)
+		draw_colored_polygon(PackedVector2Array([start, end - spread, end + spread]), Color(PINK if side < 0 else TEAL, 0.13))
+	_wall_light(Vector2(-420, -616), TEAL, -PI * 0.5)
+	_wall_light(Vector2(420, -351), PINK, PI * 0.5)
+	_wall_light(Vector2(-156, -432), PINK)
+	_wall_light(Vector2(156, -432), TEAL)
+
+func _dance_details() -> void:
+	for side in [-1, 1]:
+		var color := PINK if side < 0 else TEAL
+		var booth := Rect2(Vector2(210 * side, 110 - 176 * side) - Vector2(90, 92), Vector2(180, 184))
+		draw_rect(booth, INK)
+		draw_rect(booth.grow(-4), Color("#482749") if side < 0 else Color("#204054"))
+		draw_rect(booth.grow(-8), color, false, 2)
+		for i in 5:
+			_inlay(booth.position + Vector2(26 + 32 * i, 92), Color(color, 0.32))
+		for i in 14:
+			var brightness := 0.85 if posmod(i - light_step, 6) < 2 else 0.24
+			draw_rect(Rect2(318 * side - 3, -180 + i * 42, 6, 27), Color(color, brightness))
+	var center := Vector2(0, 110)
+	for radius in [84, 72]:
+		var diamond := PackedVector2Array()
+		for p in [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT, Vector2.UP]:
+			diamond.append(center + p * radius)
+		draw_polyline(diamond, Color(INK, 0.65), 8)
+		draw_polyline(diamond, Color(TEAL if radius == 84 else PINK, 0.72), 3)
+	var bolt := PackedVector2Array([Vector2(12,-44), Vector2(-26,6), Vector2(-5,6), Vector2(-12,44), Vector2(26,-6), Vector2(5,-6)])
+	draw_set_transform(center)
+	draw_colored_polygon(bolt, Color(AMBER, 0.85))
+	draw_set_transform(Vector2.ZERO)
 
 func _service() -> void:
 	_tile_floor(ROOMS[4], Color("#436976"), Color("#385263"), 48)
@@ -155,27 +236,31 @@ func _service() -> void:
 	_wall_light(Vector2(117, 477), PINK)
 	_wall_light(Vector2(1157, 264), TEAL, PI * 0.5)
 	_wall_light(Vector2(803, 700), PINK, PI)
-	_wall_light(Vector2(1139, 524), TEAL, PI * 0.5)
+	_wall_light(Vector2(1164, 642), TEAL, PI * 0.5)
 	for at in [Vector2(522, 512), Vector2(796, 491), Vector2(682, 172), Vector2(927, 49)]:
 		_spill(at, Color("#3a485e"))
 
 func _vip() -> void:
 	_parquet(ROOMS[5], Color("#805877"), Color("#654564"))
 	_floor_border(ROOMS[5], Color("#623951"), Color("#dc88ab"))
-	_carpet(Rect2(473, -697, 304, 313), Color("#8d416b"), Color("#dc83aa"))
-	_carpet(Rect2(858, -689, 295, 304), Color("#8c444f"), Color("#df9b96"))
-	_carpet(Rect2(533, -305, 510, 207), Color("#683462"), Color("#bb6a9c"))
-	_wall_light(Vector2(690, -701), AMBER)
-	_wall_light(Vector2(1007, -703), PINK)
-	_wall_light(Vector2(1159, -195), PINK, PI * 0.5)
-	_direction_mark(Vector2(506, -133), PINK)
+	_carpet(Rect2(480, -684, 288, 252), Color("#8d416b"), Color("#dc83aa"))
+	_carpet(Rect2(864, -684, 288, 252), Color("#8c444f"), Color("#df9b96"))
+	_carpet(Rect2(504, -312, 624, 168), Color("#683462"), Color("#bb6a9c"))
+	_wall_light(Vector2(624, -699), AMBER)
+	_wall_light(Vector2(1008, -699), PINK)
+	_wall_light(Vector2(1164, -144), PINK, PI * 0.5)
+	_direction_mark(Vector2(506, -144), PINK)
 
 func _tile_floor(area: Rect2, base: Color, seam: Color, tile: int) -> void:
 	draw_rect(area, seam)
-	for y in range(int(area.position.y), int(area.end.y), tile):
-		for x in range(int(area.position.x), int(area.end.x), tile):
-			var tone := base.lightened(0.04) if posmod(x * 7 + y * 11, 5) == 0 else base
-			draw_rect(Rect2(x, y, minf(tile - 2, area.end.x - x), minf(tile - 2, area.end.y - y)), tone)
+	var grid := (area.size / tile).round().max(Vector2.ONE)
+	for row in int(grid.y):
+		for col in int(grid.x):
+			var start := (area.size * Vector2(col, row) / grid).round()
+			var end := (area.size * Vector2(col + 1, row + 1) / grid).round()
+			var tone := base.lightened(0.04) if posmod(col * 7 + row * 11, 5) == 0 else base
+			draw_rect(Rect2(area.position + start + Vector2.ONE, end - start - Vector2(2, 2)), tone)
+
 func _parquet(area: Rect2, wood: Color, seam: Color) -> void:
 	draw_rect(area, seam)
 	for y in range(int(area.position.y), int(area.end.y), 22):
@@ -187,7 +272,7 @@ func _parquet(area: Rect2, wood: Color, seam: Color) -> void:
 			var tone := wood if (row + x) % 3 == 0 else wood.darkened(0.06)
 			var board := Rect2(left, y, right - left, minf(21, area.end.y - y))
 			draw_rect(board, tone)
-			if board.size.x > 45.0 and board.size.y > 8.0:
+			if board.size.x > 45.0 and board.size.y >= 17.0:
 				draw_rect(Rect2(left + 8, y + 3, 21, 1), tone.lightened(0.15))
 				draw_rect(Rect2(right - 31, y + 15, 25, 1), seam)
 

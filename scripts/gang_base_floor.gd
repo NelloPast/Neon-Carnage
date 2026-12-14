@@ -10,9 +10,9 @@ const ROOMS: Array[Rect2] = [
 const PASSAGES: Array[Rect2] = [
 	Rect2(-432, -396, 24, 168), Rect2(-432, 228, 24, 168),
 	Rect2(408, -396, 24, 168), Rect2(408, 228, 24, 168),
-	Rect2(-880, -12, 168, 24), Rect2(650, -12, 168, 24),
+	Rect2(-828, -12, 168, 24), Rect2(660, -12, 168, 24),
 ]
-const EXIT := Vector2(948, -522)
+const EXIT := Vector2(960, -528)
 const FLOORS: Array[Color] = [
 	Color("#4e5159"), Color("#475a52"), Color("#4c4e60"),
 	Color("#48495c"), Color("#7d505c"),
@@ -22,6 +22,15 @@ const MINT := Color("#79cfca")
 const AMBER := Color("#e5aa73")
 
 var exit_open := false
+var alarm := false
+
+func _ready() -> void:
+	if not Engine.is_editor_hint():
+		get_parent().alert_changed.connect(_on_alert)
+
+func _on_alert(active: bool) -> void:
+	alarm = active
+	queue_redraw()
 
 func set_exit_open(enabled: bool) -> void:
 	exit_open = enabled
@@ -37,21 +46,45 @@ func _draw() -> void:
 		else:
 			_concrete(ROOMS[i], FLOORS[i])
 	_garage()
-	_light_pool(Vector2(-1018, 491), Color("#f68c81"))
-	_light_pool(Vector2(-499, 96), Color("#edaf75"))
-	_light_pool(Vector2(-70, -505), Color("#75dacf"))
-	_light_pool(Vector2(327, 491), Color("#f680b5"))
-	_light_pool(Vector2(913, -537), Color("#f0a780"))
-	_mark_bay(Rect2(-1008, -489, 247, 301), MINT)
-	_mark_bay(Rect2(674, -425, 312, 150), AMBER)
-	_mark_bay(Rect2(-320, 52, 218, 112), MINT)
+	for x in [-696, 648]:
+		_light_pool(Vector2(x, -612), MINT if x < 0 else AMBER)
+	for x in [-192, 192]:
+		_light_pool(Vector2(x, -612), MINT)
+	_mark_bay(Rect2(-1020, -492, 264, 312), MINT)
+	for x in [-192, 192]:
+		_mark_bay(Rect2(x - 96, -408, 192, 216), AMBER)
+	for x in [-204, 204]:
+		_mark_bay(Rect2(x - 102, 66, 204, 108), MINT)
+	_loading_zone()
 	for passage in PASSAGES:
 		_threshold(passage)
 	_exit_door()
-	for x in [-358, -142, 135, 354]:
-		for y in [-590, 586]:
-			draw_rect(Rect2(x - 15, y - 5, 30, 10), INK)
-			draw_rect(Rect2(x - 9, y - 1, 18, 3), MINT)
+	for x in [-360, 360]:
+		_fan(Vector2(x, 576))
+
+func _loading_zone() -> void:
+	for x in [-300, 288]:
+		for y in range(-396, -216, 18):
+			for i in 4:
+				draw_rect(Rect2(x + i * 3, y + i * 3, 4, 5), Color("#e8ab68aa"))
+	for y in [276, 420]:
+		for x in range(-396, 388, 24):
+			draw_rect(Rect2(x, y, 14, 3), Color("#88dbcf66"))
+
+func _fan(at: Vector2) -> void:
+	draw_set_transform(at)
+	draw_rect(Rect2(-30, -30, 60, 60), INK)
+	draw_rect(Rect2(-27, -27, 54, 54), Color("#747688"))
+	draw_circle(Vector2.ZERO, 24, Color("#242339"))
+	for i in 4:
+		draw_set_transform(at, i * PI / 2)
+		draw_rect(Rect2(3, -9, 15, 9), Color("#53596e"))
+		draw_rect(Rect2(9, -12, 6, 3), Color("#53596e"))
+	draw_set_transform(at)
+	draw_circle(Vector2.ZERO, 6, INK)
+	for y in range(-20, 21, 8):
+		draw_rect(Rect2(-24, y, 48, 2), Color("#9495a7"))
+	draw_set_transform(Vector2.ZERO)
 
 func _threshold(passage: Rect2) -> void:
 	var horizontal := passage.size.x > passage.size.y
@@ -62,42 +95,52 @@ func _threshold(passage: Rect2) -> void:
 		draw_rect(Rect2(x, -half_span, 3, half_span * 2.0), Color("#766674"))
 	for y in [-half_span, half_span - 9.0]:
 		draw_rect(Rect2(-15, y, 30, 9), INK)
-		draw_rect(Rect2(-12, y + 3, 24, 2), Color("#a88b85"))
+		draw_rect(Rect2(-12, y + 3, 24, 2), Color("#ff495e") if alarm else MINT)
+		var center := Vector2(0, y + 4)
+		var tint := Color("#ff334c") if alarm else MINT
+		for i in 5:
+			draw_circle(center, 10 + i * 7, Color(tint, 0.095 if alarm else 0.035))
+		draw_rect(Rect2(-9, y + 3, 18, 2), Color("#ffe4c5") if alarm else Color("#bcfff0"))
 	draw_set_transform(Vector2.ZERO)
 
 func _concrete(area: Rect2, base: Color) -> void:
 	draw_rect(area, base)
 	draw_rect(area.grow(-13), base.lightened(0.13), false, 2.0)
-	for y in range(int(area.position.y) + 52, int(area.end.y) - 13, 52):
-		draw_rect(Rect2(area.position.x + 14, y, area.size.x - 28, 2), base.darkened(0.20))
-	for x in range(int(area.position.x) + 73, int(area.end.x) - 13, 73):
-		draw_rect(Rect2(x, area.position.y + 14, 2, area.size.y - 28), base.darkened(0.16))
-		for y in range(int(area.position.y) + 27, int(area.end.y) - 13, 104):
-			var wear := posmod(x * 13 + y * 7, 17)
-			if wear < 6:
-				draw_rect(Rect2(x + 10, y, 10 + wear, 2), base.lightened(0.19))
-				draw_rect(Rect2(x + 12, y + 3, 8, 2), base.lightened(0.10))
+	var columns := 11 if area.size.x > 700 else 8
+	var rows := 17 if area.size.y > 700 else 8
+	var inner := area.grow(-14)
+	for row in range(1, rows):
+		var y := roundf(inner.position.y + inner.size.y * row / rows)
+		draw_rect(Rect2(inner.position.x, y - 1, inner.size.x, 2), base.darkened(0.20))
+	for col in range(1, columns):
+		var x := roundf(inner.position.x + inner.size.x * col / columns)
+		draw_rect(Rect2(x - 1, inner.position.y, 2, inner.size.y), base.darkened(0.16))
 
 func _garage() -> void:
-	_mark_bay(Rect2(-918, 451, 227, 132), AMBER)
-	for x in [-842, -768]:
-		for y in range(531, 602, 11):
-			draw_rect(Rect2(x, y, 9, 6), Color("#26273590"))
-	draw_rect(Rect2(-992, 606, 275, 16), Color("#262738"))
-	for x in range(-982, -728, 13):
-		draw_rect(Rect2(x, 609, 8, 6), Color("#aa7962"))
+	_mark_bay(Rect2(-912, 444, 240, 120), AMBER)
+	for y in [456, 540]:
+		draw_rect(Rect2(-900, y, 216, 12), INK)
+		draw_rect(Rect2(-897, y + 3, 210, 6), Color("#b57654"))
+		for x in [-888, -720]:
+			draw_rect(Rect2(x, y + 3, 24, 6), AMBER)
+	for x in [-852, -756]:
+		for y in range(564, 600, 9):
+			draw_rect(Rect2(x, y, 12, 6), Color("#26273590"))
+	draw_rect(Rect2(-924, 606, 264, 16), Color("#262738"))
+	for x in range(-918, -666, 12):
+		draw_rect(Rect2(x, 609, 6, 6), Color("#aa7962"))
 	draw_rect(Rect2(-1035, 463, 33, 54), Color("#292840"))
 	draw_rect(Rect2(-1031, 467, 25, 4), Color("#a68068"))
 
 func _office_floor(area: Rect2) -> void:
 	var wood := FLOORS[4]
 	draw_rect(area, wood)
-	for row in int(area.size.y / 30.0):
-		var y := area.position.y + row * 30.0
+	for row in 18:
+		var y := area.position.y + row * 34
 		draw_rect(Rect2(area.position.x, y, area.size.x, 2), wood.darkened(0.23))
 		for x in range(52 + (row % 3) * 45, int(area.size.x), 136):
-			draw_rect(Rect2(area.position.x + x, y, 2, 30), wood.darkened(0.16))
-	var rug := Rect2(679, -424, 302, 171)
+			draw_rect(Rect2(area.position.x + x, y, 2, 34), wood.darkened(0.16))
+	var rug := Rect2(648, -432, 336, 192)
 	draw_rect(rug, Color("#4c2b43"))
 	draw_rect(rug.grow(-6), Color("#b67480"), false, 2.0)
 	draw_rect(rug.grow(-12), Color("#73394e"), false, 2.0)
@@ -111,12 +154,12 @@ func _light_pool(at: Vector2, tint: Color) -> void:
 
 func _mark_bay(area: Rect2, tint: Color) -> void:
 	var paint := Color(tint, 0.49)
-	for y in [area.position.y, area.end.y]:
+	for y in [area.position.y, area.end.y - 3]:
 		draw_rect(Rect2(area.position.x, y, 32, 3), paint)
 		draw_rect(Rect2(area.end.x - 32, y, 32, 3), paint)
 	for x in [area.position.x, area.end.x - 3]:
 		draw_rect(Rect2(x, area.position.y, 3, 26), paint)
-		draw_rect(Rect2(x, area.end.y - 23, 3, 26), paint)
+		draw_rect(Rect2(x, area.end.y - 26, 3, 26), paint)
 
 func _exit_door() -> void:
 	var light := Color("#9ff2b6") if exit_open else Color("#dc798c")
