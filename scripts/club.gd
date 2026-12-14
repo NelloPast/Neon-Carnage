@@ -18,6 +18,8 @@ func _ready() -> void:
 		guard.aggressive = true
 		guards.append(guard)
 	_setup_combat(Floor.BOUNDS, Floor.ROOMS, guards, "КЛУБ «КОНТУР»")
+	hud.large_map.passages = Floor.PASSAGES
+	hud.large_map.exit_position = Floor.EXIT
 	hud.menu_requested.connect(_open_menu)
 	_restart_level()
 
@@ -50,6 +52,7 @@ func _guard_defeated() -> void:
 func _update_objective() -> void:
 	var count := "%d / %d" % [guards.size() - remaining, guards.size()]
 	floor_art.set_exit_open(remaining == 0)
+	hud.large_map.exit_open = remaining == 0
 	if remaining > 0:
 		hud.set_lesson("Зачисти клуб", "", count)
 	else:
