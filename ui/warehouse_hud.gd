@@ -21,6 +21,7 @@ const MUTED := Color("#d9c4b5")
 var ui := Control.new()
 var play_ui := Control.new()
 var overlay := Control.new()
+var result_ui := Control.new()
 var title_ui := Control.new()
 var title_start: Button
 var display_font := SystemFont.new()
@@ -41,6 +42,10 @@ var briefing: Label
 var description: Label
 var primary: Button
 var secondary: Button
+var result_title: Label
+var result_detail: Label
+var result_continue: Button
+var result_retry: Button
 var view := "title"
 var level_name := "ПОЛИГОН"
 
@@ -53,10 +58,12 @@ func setup(bounds: Rect2, walls: Array[Rect2], cover: Array[Rect2], rooms: Array
 	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_mount(play_ui, ui, Rect2(0, 0, 1280, 720))
 	_mount(overlay, ui, Rect2(0, 0, 1280, 720))
+	_mount(result_ui, ui, Rect2(0, 0, 1280, 720))
 	_mount(title_ui, ui, Rect2(0, 0, 1280, 720))
 	_build_title()
 	_build_play_ui()
 	_build_overlay()
+	_build_result()
 	large_map.bounds = bounds
 	large_map.walls = walls
 	large_map.cover = cover
@@ -106,6 +113,7 @@ func show_title() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	view = "title"
 	overlay.hide()
+	result_ui.hide()
 	play_ui.hide()
 	title_ui.show()
 	title_start.grab_focus()
@@ -129,16 +137,17 @@ func flash_respawn() -> void:
 	respawn_tween.tween_callback(respawn_flash.hide)
 
 func show_complete() -> void:
-	_show_overlay("warehouse_complete", "Полигон пройден", "Следующая локация — ночной клуб «Контур».", "В клуб", "Пройти ещё раз")
+	_show_result("warehouse_complete", "Полигон пройден", "Дальше — ночной клуб «Контур».", "В клуб", "Повторить полигон")
 
 func show_club_complete() -> void:
-	_show_overlay("club_complete", "Клуб пройден", "Охрана осталась позади. Ты вышел через служебный выход.", "В главное меню", "Повторить клуб")
+	_show_result("club_complete", "Клуб зачищен", "Ты вышел через служебный выход.", "В главное меню", "Повторить клуб")
 
 func show_play() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 	view = "play"
 	title_ui.hide()
 	overlay.hide()
+	result_ui.hide()
 	play_ui.show()
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -251,11 +260,66 @@ func _build_overlay() -> void:
 	_mount(large_map, overlay, Rect2(642, 236, 520, 232))
 	_label(overlay, Rect2(644, 476, 508, 24), "● Ты    ▣ Зона    ▬ Стена    ▪ Укрытие", 14, MUTED)
 
+func _build_result() -> void:
+	var shade := Gradient.new()
+	shade.offsets = PackedFloat32Array([0.0, 0.53, 1.0])
+	shade.colors = PackedColorArray([
+		Color("#190e22ed"), Color("#1b1127bd"), Color("#2f133d48"),
+	])
+	var texture := GradientTexture2D.new()
+	texture.gradient = shade
+	texture.height = 1
+	var veil := TextureRect.new()
+	veil.texture = texture
+	veil.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_mount(veil, result_ui, Rect2(0, 0, 1280, 720))
+
+	var card := Panel.new()
+	_mount(card, result_ui, Rect2(88, 192, 612, 336))
+	card.add_theme_stylebox_override("panel", _style(Color("#20182a"), Color("#624964")))
+	var accent := ColorRect.new()
+	accent.color = MINT
+	_mount(accent, card, Rect2(0, 0, 138, 4))
+
+	result_title = _label(card, Rect2(32, 45, 548, 70), "", 48, PAPER)
+	result_detail = _label(card, Rect2(34, 121, 542, 46), "", 19, MUTED)
+	result_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	result_continue = _button(card, Rect2(32, 192, 244, 56), "", true)
+	result_retry = _button(card, Rect2(294, 192, 286, 56), "", false)
+	result_retry.add_theme_stylebox_override("normal", _style(Color("#2c2137"), Color("#786279")))
+	var quit := _button(card, Rect2(32, 271, 198, 39), "Выйти из игры", false)
+	quit.add_theme_stylebox_override("normal", _style(Color.TRANSPARENT, Color.TRANSPARENT))
+	quit.add_theme_font_size_override("font_size", 15)
+	quit.add_theme_color_override("font_color", MUTED)
+	result_continue.pressed.connect(_activate_primary)
+	result_retry.pressed.connect(func() -> void: restart_requested.emit())
+	quit.pressed.connect(func() -> void: quit_requested.emit())
+	result_continue.focus_neighbor_right = result_continue.get_path_to(result_retry)
+	result_retry.focus_neighbor_left = result_retry.get_path_to(result_continue)
+	result_continue.focus_neighbor_bottom = result_continue.get_path_to(quit)
+	result_retry.focus_neighbor_bottom = result_retry.get_path_to(quit)
+	quit.focus_neighbor_top = quit.get_path_to(result_continue)
+	result_ui.hide()
+
+func _show_result(mode: String, title: String, detail: String, action: String, retry: String) -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	view = mode
+	title_ui.hide()
+	play_ui.hide()
+	overlay.hide()
+	result_title.text = title
+	result_detail.text = detail
+	result_continue.text = action
+	result_retry.text = retry
+	result_ui.show()
+	result_continue.grab_focus()
+
 func _show_overlay(mode: String, title: String, detail: String, action: String, alternative: String) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	view = mode
 	title_ui.hide()
 	play_ui.hide()
+	result_ui.hide()
 	briefing.text = title
 	description.text = detail
 	primary.text = action
